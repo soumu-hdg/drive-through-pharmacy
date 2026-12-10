@@ -81,6 +81,14 @@
   .more{color:var(--sub);background:transparent;border:0;padding:4px 0;cursor:pointer;font-size:12.5px;text-decoration:underline}
   .advanced{display:none}
   .card.open .advanced{display:block}
+  table.ref{width:100%;border-collapse:collapse;font-size:12px;margin:0 0 14px;table-layout:fixed;word-break:break-all}
+  table.ref th:nth-child(1){width:36%} table.ref th:nth-child(2){width:24%}
+  table.ref th{color:var(--sub);font-weight:500;text-align:left;border-bottom:1px solid var(--line);padding:4px 6px}
+  table.ref td{border-bottom:1px solid #2a3338;padding:5px 6px;vertical-align:top;line-height:1.55}
+  table.ref td:first-child{color:#e9ece6}
+  #imp{border-left:3px solid var(--ok);padding:8px 10px;background:#20272b;margin:0 0 10px}
+  #imp .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+  #imp select{background:var(--bg);color:inherit;border:1px solid var(--line);min-height:44px;max-width:100%}
   .how{border-left:3px solid var(--hi);padding:6px 10px;background:#20272b;margin:8px 0}
   /* スマホ縦 */
   @media (max-width: 860px) and (orientation: portrait){
@@ -109,8 +117,8 @@
 <body>
 <div id="app">
   <header>
-    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.2（試作）</span></h1>
-    <span class="meta">東京・芝1600m<span class="kari" title="コースの形は公表値からの近似です">仮</span> 出走馬はすべて架空<span class="kari" title="データを使っていない架空の馬です">仮</span></span>
+    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.3（試作）</span></h1>
+    <span class="meta"><span id="raceLabel"></span>東京・芝1600m<span class="kari" title="コースの形は公表値からの近似です">仮</span> <span id="fakeNote">出走馬はすべて架空<span class="kari" title="データを使っていない架空の馬です">仮</span></span></span>
   </header>
   <div id="stagecol">
     <div id="stage">
@@ -145,6 +153,13 @@
         <div class="row"><label>終盤</label><span class="seg" id="slowmo"></span><span class="note">ゴール前をゆっくり見せます</span></div>
       </div>
       <div class="panel" id="p-horses">
+        <div id="imp"><b>データを読み込む</b>（試作）<span class="kari">仮</span>
+          <div class="note">AIなどで作った採点や能力のファイル（JSON）から、出走馬を入れ替えます。ファイルはこの端末の中だけで使います。</div>
+          <div class="row"><label class="btn sub" style="display:inline-flex;align-items:center">ファイルを選ぶ<input type="file" id="impFile" accept=".json,application/json" hidden></label>
+            <button class="btn sub" id="impPrompt">AIへの頼み方をコピー</button><button class="btn sub" id="impSample">見本を保存</button></div>
+          <div class="row" id="impPick" style="display:none"><select id="impRace"></select><button class="btn" id="impGo">このレースにする</button>
+            <label class="note" style="display:flex;align-items:center;gap:6px;min-height:44px"><input type="checkbox" id="impHollow" checked style="width:20px;height:20px">仮置きらしい点数は「分からない」として扱う</label></div>
+          <div class="note" id="impMsg"></div></div>
         <p class="note">各馬の能力を指で動かせます。「くわしく」で仕掛け位置や主観の調整も変えられます。脚質は「位置取りの好み」から決まります。</p>
         <div class="cards" id="cards"></div>
       </div>
@@ -160,13 +175,20 @@
       <div class="panel" id="p-about">
         <div class="how"><b>スマホのホーム画面に置くには</b><br>
           <span class="note">iPhone：Safariで開き、下の共有ボタン → 「ホーム画面に追加」。<br>Android：Chromeの右上のメニュー → 「ホーム画面に追加」。</span></div>
+        <h2>いま計算に使っている値</h2>
+        <p class="note">効き目の強さ（係数）はすべて仮<span class="kari">仮</span>です。実際のレースにはまだ合わせていません。</p>
+        <table class="ref"><tr><th>値</th><th>どこから</th><th>計算での効き方</th></tr><tr><td>スピード（0〜100）</td><td>出走馬のつまみ／読み込み</td><td>ふだんの速さと最高速</td></tr><tr><td>パワー（0〜100）</td><td>同上</td><td>加速・スタート・重い馬場・上り坂への強さ</td></tr><tr><td>スタミナ（0〜100）</td><td>同上</td><td>体力の量。残すほど最後に伸び、尽きると止まる</td></tr><tr><td>位置取りの好み → 脚質</td><td>同上</td><td>先頭からどれだけ離れて走るか（逃げ・先行・差し・追込）、前に行く争い、外へ持ち出す動き</td></tr><tr><td>仕掛け位置（％）</td><td>同上</td><td>全体の何割を走った所でスパートするか</td></tr><tr><td>性別と斤量</td><td>牡57kg・牝55kg</td><td>斤量1kgで約0.1％遅くなる（性別は斤量だけに効く）</td></tr><tr><td>やる気・毛並み（主観）</td><td>出走馬のつまみ（初期値0）</td><td>±0.4％まで。小さく効かせている</td></tr><tr><td>馬番 → 枠・ゲート</td><td>頭数から自動</td><td>ゲートの内外の位置と、枠の色</td></tr><tr><td>馬場（良〜不良）</td><td>条件タブ</td><td>速さと体力の減り。パワーが高いほど影響が小さい</td></tr><tr><td>天候</td><td>条件タブ</td><td>雨で少し遅く、体力が減りやすい</td></tr><tr><td>コース</td><td>東京 芝1600m の近似</td><td>コーナーの半径・外を回る距離・直線の上り坂</td></tr><tr><td>展開</td><td>計算の中で決まる</td><td>流れの速さ（前に行きたい馬の数＋日ごとのばらつき）、後ろにつくと風よけで体力が減りにくい、前が詰まると減速</td></tr><tr><td>ばらつき</td><td>計算の中で決まる</td><td>当日の調子、出遅れ（約5％の馬）</td></tr></table>
+        <h2>これから入れる予定の値</h2>
+        <table class="ref"><tr><th>値</th><th>取り先</th><th>使い道</th></tr><tr><td>実際のハロンタイム・上り3ハロン・通過順</td><td>JRA公式の結果ページ</td><td>計算の係数を過去のレースに合わせ込む（流れの形・最後の伸び）</td></tr><tr><td>各馬の過去の成績（他のコースも）</td><td>同上</td><td>スピード・パワー・スタミナ・脚質を自動で推定</td></tr><tr><td>騎手の癖</td><td>同上</td><td>仕掛け位置・位置取りのくせ</td></tr><tr><td>加速力・最高速を個別に</td><td>同上</td><td>今はスピード・パワーから出している</td></tr><tr><td>馬体重と増減・年齢</td><td>同上</td><td>調子と成長</td></tr><tr><td>他の競馬場・距離・ダート・仮柵（A〜D）</td><td>コースの公表値</td><td>コースを選べるようにする</td></tr><tr><td>調教・血統</td><td>外部の採点など</td><td>経験の少ない馬の裏付け</td></tr><tr><td>人気・単勝オッズ</td><td>結果ページ</td><td>予測の確かめ（人気から出る確率と比べる）</td></tr><tr><td>外部で作った採点データ</td><td>AIなどで作ったファイル</td><td>下の対応表で能力に変換（試作中）</td></tr></table>
+        <h2>読み込んだ採点データの変換（試作）</h2>
+        <p class="note">11項目・130点満点の採点を読み込んだ時の変換です。各項目を満点に対する割合にし、能力の0〜100へ直します（満点の半分で55）。採点が「そのレースの中での比べ合い」なのか「全レース共通の物差し」なのかは未確認で、どちらかで意味が変わります。トラックバイアスなどは馬の能力ではなく「その日の馬場と枠・脚質の相性」なので、能力に足すと二重に効くため入れていません。今後は「内／外・前／後ろのどちらが有利か」とその強さに分けて受け取る予定です。対応は仮<span class="kari">仮</span>です。</p>
+        <table class="ref"><tr><th>採点の項目（配点）</th><th>計算の値</th><th>いまの扱い</th></tr><tr><td>近走内容（10）＋近走上がり3ハロン（5）</td><td>スピード</td><td>反映</td></tr><tr><td>調教（10）＋馬場適正（5）</td><td>パワー</td><td>反映</td></tr><tr><td>距離適性（10）＋血統（5）</td><td>スタミナ</td><td>反映</td></tr><tr><td>脚質の文字（逃げ・先行・差し・追込）</td><td>位置取りの好み</td><td>反映（無い馬は差しの手前＝50）</td></tr><tr><td>騎手（15）</td><td>やる気の枠に小さく上乗せ</td><td>反映（±0.4％まで）</td></tr><tr><td>脚質（20）の点数</td><td>—</td><td>未反映（脚質の確かさは計算に場所がまだ無い）</td></tr><tr><td>トラックバイアス（30）・ラップ適性（10）・枠番有利不利（10）</td><td>—</td><td>未反映（その日の馬場の偏り・流れの型・並びは、計算の仕組みを足してから）</td></tr></table>
         <h2>この試作の作り</h2>
         <p class="note">
           ・1頭ずつ0.1秒ごとに、速さ・内外の位置・残りの体力を計算します。<br>
           ・コーナーは外を回るほど走る距離が伸び、前が詰まると外へ持ち出します。<br>
-          ・出遅れと当日の調子はばらつきとして入るので、同じ条件でも毎回結果が変わります。<br>
-          ・「やる気」「毛並み」は効き目を小さくした主観の調整値です（初期値0）。<br>
-          ・係数はすべて仮の値です。今後、過去のレースに合わせ込みます。</p>
+          ・同じ条件でも毎回結果が変わります。何度も走らせた割合は「予測」タブで見られます。<br>
+          ・読み込んだデータは、この端末の中だけで使います。どこにも送りません。</p>
       </div>
     </div>
   </div>
@@ -367,7 +389,7 @@ $("speedBtn").onclick=()=>{ st.speed = st.speed===1?2:st.speed===2?4:1; $("speed
 $("viewBtn").onclick=()=>{ st.view = st.view==="追う"?"全体":"追う"; $("viewBtn").textContent = st.view==="追う"?"全体図":"追う"; st.cam=null; draw(); };
 seg("power", ["オフ","オン"], "power");
 seg("slowmo", ["オン","オフ"], "slowmo");
-$("reroll").onclick=()=>{ st.seed = (st.seed*1103515245+12345)>>>0; horses = makeHorses(st.field, st.seed); buildCards(); resetRace(); };
+$("reroll").onclick=()=>{ $("raceLabel").textContent=""; $("fakeNote").style.display=""; st.seed = (st.seed*1103515245+12345)>>>0; horses = makeHorses(st.field, st.seed); buildCards(); resetRace(); };
 
 // タブ
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.p));
@@ -380,7 +402,7 @@ function buildCards(){
   const sl=(h,k,label,min,max,adv)=>`<label class="sl"><span>${label}</span><input type=range min=${min} max=${max} value=${h[k]} data-no=${h.no} data-k=${k}><output id=o${h.no}${k}>${h[k]}</output></label>`;
   box.innerHTML = horses.map(h=>{ const [bg,fg]=WAKU[h.waku];
     return `<div class="card" id="c${h.no}" style="border-left-color:${bg==="#f4f4f0"?"#bbb":bg}">
-      <div class="top"><span class=waku style="background:${bg};color:${fg}">${h.no}</span><span class=name>${h.name}</span>
+      <div class="top"><span class=waku style="background:${bg};color:${fg}">${h.no}</span><span class=name>${h.name}</span>${h.unsure?'<span class=tag title="仮置きの疑い・能力は50" style="color:var(--warn)">?</span>':''}
         <select data-no=${h.no} data-k=sex><option${h.sex==="牡"?" selected":""}>牡</option><option${h.sex==="牝"?" selected":""}>牝</option></select>
         <span class=tag id=kin${h.no}>${h.kin}kg</span><span class=tag id=sty${h.no}>${styleOf(h.pref)}</span></div>
       ${sl(h,"spd","スピード",0,100)}${sl(h,"pow","パワー",0,100)}${sl(h,"sta","スタミナ",0,100)}${sl(h,"pref","位置取り",0,100)}
@@ -602,9 +624,133 @@ $("many").onclick=()=>{
   chunk();
 };
 
+// ================= データの読み込み（試作・形式は案 v0.1） =================
+const MAX130 = { trackBias:30, runningStyle:20, jockey:15, lapFit:10, training:10, gateAdvantage:10, distanceFit:10, recentForm:10, last3f:5, pedigree:5, surfaceFit:5 };
+const STYLE_PREF = { "逃げ":8, "先行":30, "差し":60, "追込":88 };
+const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
+function fromScores(sc){                    // 130点の採点 → 能力（対応は仮）
+  const f = k => clamp((+sc[k]||0)/MAX130[k], 0, 1);
+  const v = (a,wa,b,wb) => Math.round(20 + 70*(f(a)*wa + f(b)*wb)/(wa+wb));
+  return { spd:v("recentForm",10,"last3f",5), pow:v("training",10,"surfaceFit",5), sta:v("distanceFit",10,"pedigree",5),
+           yaruki: clamp(Math.round((f("jockey")-0.5)*4), -2, 2) };
+}
+// 受け取ったファイルを「レースの一覧」にそろえる（案 v0.1 と、引き継ぎで受け取った日ごとの採点の形）
+function normalizeImport(js){
+  if (js && js.format==="keiba-sim-input" && Array.isArray(js.races)) return js.races.map(r=>({...r, horses:r.horses||[]}));
+  if (js && Array.isArray(js.races) && js.races.some(r=>Array.isArray(r.scores))){
+    return js.races.filter(r=>Array.isArray(r.scores)).map(r=>{
+      const m = /^(芝|ダ|障)\D*(\d+)/.exec(r.condition||"") || [];
+      return { date: js.raceDate||"", venue:r.venue||"", raceNo:r.raceNo, name:r.raceName||"", surface:m[1]||"", distance:+m[2]||null,
+        horses: r.scores.map(s=>{ const sc={}; for (const k in MAX130) if (s[k]!=null) sc[k]=s[k];
+          return { no:s.horseNo, name:s.horseName, style:s.position||"", scores130:sc }; }) };
+    });
+  }
+  throw new Error("形が読み取れませんでした（races の一覧が見つかりません）");
+}
+const ABILITY6 = ["recentForm","last3f","training","surfaceFit","distanceFit","pedigree"];
+const isHollow = sc => sc && ABILITY6.every(k=>sc[k]!=null && Math.abs(+sc[k]-MAX130[k]/2)<1e-9);   // 6項目すべてちょうど半分＝仮置きの疑い
+function checkRace(r){   // 黙って直さず、気づいた事を返す
+  const notes=[], nos=r.horses.map(h=>h&&h.no);
+  const dup = nos.filter((n,i)=>n!=null && nos.indexOf(n)!==i); if (dup.length) throw new Error(`馬番が重複しています（${[...new Set(dup)].join("・")}番）`);
+  const out=[];
+  for (const h of r.horses){ if(!h) continue;
+    for (const [k,v] of Object.entries(h.params||{})) if (typeof v!=="number" || v<0 || v>100) out.push(`${h.no}番の${k}=${v}`);
+    for (const [k,v] of Object.entries(h.scores130||{})) if (MAX130[k]!=null && (typeof v!=="number" || v<0 || v>MAX130[k])) out.push(`${h.no}番の${k}=${v}`); }
+  if (out.length) notes.push(`範囲の外の値があり、端に寄せて使いました：${out.slice(0,6).join("、")}${out.length>6?" ほか":""}`);
+  const live=r.horses.filter(h=>h&&!h.scratched);
+  const hollow=live.filter(h=>!h.params && isHollow(h.scores130)).length;
+  if (hollow) notes.push(`${live.length}頭中${hollow}頭は、能力に使う6項目がすべてちょうど満点の半分です（仮置きの疑い）。`);
+  const noStyle=live.filter(h=>!(h.params&&h.params.pref!=null) && !STYLE_PREF[h.style]).length;
+  if (noStyle) notes.push(`${live.length}頭中${noStyle}頭は脚質の記入がありません（位置取り50で走ります）。`);
+  const sc=r.horses.filter(h=>h&&h.scratched).length; if (sc) notes.push(`出走取消・除外の${sc}頭は外しました。`);
+  return notes;
+}
+function horsesFromRace(r, treatHollow){
+  const list = [...r.horses].filter(h=>h && h.no!=null && !h.scratched).sort((a,b)=>a.no-b.no);
+  if (list.length<2 || list.length>18) throw new Error(`頭数が ${list.length} 頭です（2〜18頭まで）`);
+  const wk = wakuOf(list.length); const warn=[], unsure=[];
+  const hs = list.map((x,i)=>{
+    const sex = x.sex==="牝" ? "牝" : "牡";
+    const base = { spd:50, pow:50, sta:50, yaruki:0 };
+    const hollow = !x.params && treatHollow && isHollow(x.scores130); if (hollow) unsure.push(x.no);
+    const conv = x.params || hollow ? {} : (x.scores130 && Object.keys(x.scores130).length ? fromScores(x.scores130) : (warn.push(x.no), {}));
+    const p = { ...base, ...conv, ...(x.params||{}) };
+    const pref = x.params && x.params.pref!=null ? x.params.pref : (STYLE_PREF[x.style] ?? 50);
+    return { no:i+1, label:x.no, waku: clamp(+x.waku||wk[i],1,8), name:String(x.name||("馬"+x.no)).slice(0,12), sex,
+      spd:clamp(Math.round(p.spd),0,100), pow:clamp(Math.round(p.pow),0,100), sta:clamp(Math.round(p.sta),0,100),
+      pref:clamp(Math.round(pref),0,100), spurt:clamp(Math.round(p.spurt ?? 68),50,85),
+      kin: +x.burden || (sex==="牝"?55:57), yaruki:clamp(Math.round(p.yaruki||0),-2,2), kenami:0, unsure:hollow };
+  });
+  return { hs, warn, unsure };
+}
+let impRaces = [];
+$("impFile").onchange = async e=>{
+  const f = e.target.files[0]; if (!f) return;
+  try{
+    if (f.size > 5e6) throw new Error("ファイルが大きすぎます（5MBまで）");
+    impRaces = normalizeImport(JSON.parse(await f.text()));
+    if (!impRaces.length) throw new Error("レースが入っていません");
+    $("impRace").innerHTML = impRaces.map((r,i)=>`<option value=${i}>${r.date?r.date.slice(5)+" ":""}${r.venue}${r.raceNo??""}R ${r.name} ${r.surface||""}${r.distance||""}（${r.horses.length}頭）</option>`).join("");
+    $("impPick").style.display="flex"; $("impMsg").textContent = `${impRaces.length}レースを読み取りました。走らせるレースを選んでください。`;
+  }catch(err){ $("impPick").style.display="none"; $("impMsg").textContent = "読み込めませんでした：" + err.message; }
+  e.target.value="";
+};
+$("impGo").onclick = ()=>{
+  const r = impRaces[+$("impRace").value];
+  try{
+    const notes = checkRace(r);
+    const { hs, warn, unsure } = horsesFromRace(r, $("impHollow").checked);
+    horses = hs; st.field = hs.length; seg("field", [12,14,16,18], "field", ()=>{ horses = makeHorses(st.field, st.seed); $("raceLabel").textContent=""; $("fakeNote").style.display=""; buildCards(); resetRace(); });
+    const sameCourse = r.surface==="芝" && +r.distance===1600;
+    $("raceLabel").textContent = `${r.venue}${r.raceNo??""}R ${r.name}　`; $("fakeNote").style.display="none";
+    $("impMsg").innerHTML = `${r.venue}${r.raceNo??""}R を読み込みました（${hs.length}頭）。` +
+      (sameCourse ? "" : `<br>本来は ${r.venue}${r.surface||""}${r.distance||""}m ですが、今は東京芝1600mで走らせます<span class="kari">仮</span>。`) +
+      (warn.length ? `<br>能力の入っていない馬（${warn.join("・")}番）は全て50にしました。` : "") +
+      (hs.some(h=>h.label!==h.no) ? `<br>馬番が飛んでいたので、1番から詰めて並べ直しました<span class="kari">仮</span>。` : "") +
+      notes.map(n=>`<br><span style="color:var(--warn)">注意：</span>${n}`).join("") +
+      (unsure.length ? `<br>仮置きの疑いのある${unsure.length}頭は「分からない」として能力50・確かさ低にしました（出走馬の札に「?」）。` : "");
+    buildCards(); resetRace(); showTab("horses");
+  }catch(err){ $("impMsg").textContent = "このレースは使えません：" + err.message; }
+};
+const IMPORT_SAMPLE = { format:"keiba-sim-input", version:"0.2",
+  source:{ made_by:"作ったAIや人の名前", made_at:"2026-12-10T09:00+09:00", note:"根拠や前提のメモ", score_scale:"race（レース内の比べ合い）か global（共通の物差し）" },
+  races:[{ date:"2026-12-13", venue:"東京", raceNo:11, name:"レース名", surface:"芝", distance:1600, rail:"B", going:"良", weather:"晴",
+    market:{ taken_at:"2026-12-13T15:10+09:00", note:"人気・オッズは取った時刻つき。結果は入れない" },
+    horses:[
+      { no:1, name:"馬名", waku:1, sex:"牡", age:4, burden:57, jockey:"騎手名", bodyWeight:480, bodyWeightDiff:-2, style:"先行",
+        popularity:3, odds:5.4, params:{ spd:62, pow:55, sta:48, pref:30, spurt:68 }, basis:{ params:"AIの推定" } },
+      { no:2, name:"馬名", waku:1, sex:"牝", age:3, burden:55, jockey:"騎手名", style:"差し",
+        scores130:{ trackBias:15, runningStyle:10, jockey:9, lapFit:6, training:5, gateAdvantage:5, distanceFit:7, recentForm:6, last3f:3, pedigree:2.5, surfaceFit:3 },
+        basis:{ scores130:"AIの推定", training:"仮置き（追い切りの時計が見つからない）" } },
+      { no:3, name:"馬名", scratched:true } ] }] };
+const IMPORT_PROMPT = `次のレースの出走馬について、競馬シミュレーターに読み込ませるJSONを作ってください。
+
+形式（keiba-sim-input 0.2・案）:
+- 一番外に format:"keiba-sim-input", version:"0.1", source:{made_by, made_at, note}, races:[...]
+- races の1件 = { date:"YYYY-MM-DD", venue:"東京", raceNo:11, name, surface:"芝"か"ダ", distance:メートル, rail:"A|B|C|D"（仮柵）, going:"良|稍重|重|不良", weather:"晴|曇|雨", market:{taken_at:取った時刻}, horses:[...] }
+- horses の1件 = { no:馬番, name, waku:枠番, sex:"牡|牝|セ", age, burden:斤量kg, jockey:騎手名, bodyWeight:kg, bodyWeightDiff:増減kg, style, popularity, odds, params:{...} または scores130:{...}, basis:{項目:"実データ|AIの推定|仮置き（理由）"}, scratched:true（出走取消・除外のときだけ） }
+- style の決め方: 近走の4コーナー通過が 先頭〜2番手=逃げ、頭数の前3割=先行、中ほど=差し、後ろ3割=追込（迷うときは書かない）
+- 人気・オッズは発走前に取った値だけ（取った時刻を market.taken_at に）。着順・払戻などの結果は入れない（予測の確かめに未来の情報が混ざるため）
+- source.score_scale に、点数が「レースの中の比べ合い(race)」か「全レース共通の物差し(global)」かを書く
+- params（0〜100の整数）: spd=スピード, pow=パワー（加速・重い馬場・坂）, sta=スタミナ, pref=位置取りの好み（0=先頭 100=最後方）, spurt=仕掛け位置（全体の何%を走った所からスパートか・50〜85）
+- scores130（各項目の点数・カッコ内が満点）: trackBias(30), runningStyle(20), jockey(15), lapFit(10), training(10), gateAdvantage(10), distanceFit(10), recentForm(10), last3f(5), pedigree(5), surfaceFit(5)
+- params と scores130 の片方だけでよい。分からない値は書かない（推測で埋めない・満点の半分などの仮置きもしない）。根拠の段階と欠けの理由は basis に。
+- JSON だけを返す（説明文やコードの囲みは付けない）。
+
+見本:
+${JSON.stringify(IMPORT_SAMPLE, null, 1)}`;
+$("impPrompt").onclick = async ()=>{
+  try{ await navigator.clipboard.writeText(IMPORT_PROMPT); $("impMsg").textContent="頼み方をコピーしました。AIに貼り付け、最後にレース名と出走馬を書き足してください。"; }
+  catch{ $("impMsg").textContent="コピーできませんでした（この画面ではクリップボードが使えません）。"; }
+};
+$("impSample").onclick = ()=>{
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(IMPORT_SAMPLE,null,1)],{type:"application/json"}));
+  a.download="keiba-sim-input_sample.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+
 buildCards(); fit(); draw(); requestAnimationFrame(loop);
 // 確かめ用（画面の外から呼べる）
-window.__sim = { Race, makeHorses, COURSE, st, K, get horses(){return horses;}, draw, startRace };
+window.__sim = { Race, makeHorses, COURSE, st, K, get horses(){return horses;}, draw, startRace, normalizeImport, horsesFromRace, fromScores };
 if ('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js');
 </script>
 </body>
