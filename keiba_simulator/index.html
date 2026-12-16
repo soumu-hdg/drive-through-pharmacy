@@ -151,12 +151,13 @@
         <div class="row"><label>天候</label><span class="seg" id="weather"></span></div>
         <div class="row"><label>頭数</label><span class="seg" id="field"></span></div>
         <div class="row"><label>出走馬</label><button class="btn" id="builtinArima">有馬記念2026 登録馬</button><button class="btn sub" id="reroll">架空の馬を作り直す</button></div>
+        <div class="row"><label></label><span class="note">有馬記念の登録馬で試走（能力値は仮の推定・枠順は未定、予想ではありません）</span></div>
         <h2>見え方</h2>
         <div class="row"><label>省電力</label><span class="seg" id="power"></span><span class="note">オンにすると1秒30コマで描きます</span></div>
         <div class="row"><label>終盤</label><span class="seg" id="slowmo"></span><span class="note">ゴール前をゆっくり見せます</span></div>
       </div>
       <div class="panel" id="p-horses">
-        <div class="row" style="margin-bottom:8px"><button class="btn" id="builtinArima2">有馬記念2026 登録馬で走らせる</button><span class="note">12/16時点の登録21頭から出走できる16頭（能力は近走からの推定<span class="kari">仮</span>）</span></div>
+        <div class="row" style="margin-bottom:8px"><button class="btn" id="builtinArima2">有馬記念2026 登録馬で走らせる</button><span class="note">有馬記念の登録馬で試走（能力値は仮の推定・枠順は未定、予想ではありません）<span class="kari">仮</span></span></div>
         <div id="imp"><b>データを読み込む</b>（試作）<span class="kari">仮</span>
           <div class="note">AIなどで作った採点や能力のファイル（JSON）から、出走馬を入れ替えます。ファイルはこの端末の中だけで使います。</div>
           <div class="row"><label class="btn sub" style="display:inline-flex;align-items:center">ファイルを選ぶ<input type="file" id="impFile" accept=".json,application/json" hidden></label>
