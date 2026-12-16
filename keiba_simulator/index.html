@@ -117,8 +117,8 @@
 <body>
 <div id="app">
   <header>
-    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.3（試作）</span></h1>
-    <span class="meta"><span id="raceLabel"></span>東京・芝1600m<span class="kari" title="コースの形は公表値からの近似です">仮</span> <span id="fakeNote">出走馬はすべて架空<span class="kari" title="データを使っていない架空の馬です">仮</span></span></span>
+    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.4（試作）</span></h1>
+    <span class="meta"><span id="raceLabel"></span><span id="courseName">東京・芝1600m</span><span class="kari" title="コースの形は公表値からの近似です">仮</span> <span id="fakeNote">出走馬はすべて架空<span class="kari" title="データを使っていない架空の馬です">仮</span></span></span>
   </header>
   <div id="stagecol">
     <div id="stage">
@@ -144,6 +144,7 @@
     <div id="panels">
       <div class="panel on" id="p-cond">
         <h2>レースの条件</h2>
+        <div class="row"><label>コース</label><span class="seg" id="course"></span></div>
         <div class="row"><label>馬場</label><span class="seg" id="going"></span></div>
         <div class="row"><label>天候</label><span class="seg" id="weather"></span></div>
         <div class="row"><label>頭数</label><span class="seg" id="field"></span></div>
@@ -177,9 +178,9 @@
           <span class="note">iPhone：Safariで開き、下の共有ボタン → 「ホーム画面に追加」。<br>Android：Chromeの右上のメニュー → 「ホーム画面に追加」。</span></div>
         <h2>いま計算に使っている値</h2>
         <p class="note">効き目の強さ（係数）はすべて仮<span class="kari">仮</span>です。実際のレースにはまだ合わせていません。</p>
-        <table class="ref"><tr><th>値</th><th>どこから</th><th>計算での効き方</th></tr><tr><td>スピード（0〜100）</td><td>出走馬のつまみ／読み込み</td><td>ふだんの速さと最高速</td></tr><tr><td>パワー（0〜100）</td><td>同上</td><td>加速・スタート・重い馬場・上り坂への強さ</td></tr><tr><td>スタミナ（0〜100）</td><td>同上</td><td>体力の量。残すほど最後に伸び、尽きると止まる</td></tr><tr><td>位置取りの好み → 脚質</td><td>同上</td><td>先頭からどれだけ離れて走るか（逃げ・先行・差し・追込）、前に行く争い、外へ持ち出す動き</td></tr><tr><td>仕掛け位置（％）</td><td>同上</td><td>全体の何割を走った所でスパートするか</td></tr><tr><td>性別と斤量</td><td>牡57kg・牝55kg</td><td>斤量1kgで約0.1％遅くなる（性別は斤量だけに効く）</td></tr><tr><td>やる気・毛並み（主観）</td><td>出走馬のつまみ（初期値0）</td><td>±0.4％まで。小さく効かせている</td></tr><tr><td>馬番 → 枠・ゲート</td><td>頭数から自動</td><td>ゲートの内外の位置と、枠の色</td></tr><tr><td>馬場（良〜不良）</td><td>条件タブ</td><td>速さと体力の減り。パワーが高いほど影響が小さい</td></tr><tr><td>天候</td><td>条件タブ</td><td>雨で少し遅く、体力が減りやすい</td></tr><tr><td>コース</td><td>東京 芝1600m の近似</td><td>コーナーの半径・外を回る距離・直線の上り坂</td></tr><tr><td>展開</td><td>計算の中で決まる</td><td>流れの速さ（前に行きたい馬の数＋日ごとのばらつき）、後ろにつくと風よけで体力が減りにくい、前が詰まると減速</td></tr><tr><td>ばらつき</td><td>計算の中で決まる</td><td>当日の調子、出遅れ（約5％の馬）</td></tr></table>
+        <table class="ref"><tr><th>値</th><th>どこから</th><th>計算での効き方</th></tr><tr><td>スピード（0〜100）</td><td>出走馬のつまみ／読み込み</td><td>ふだんの速さと最高速</td></tr><tr><td>パワー（0〜100）</td><td>同上</td><td>加速・スタート・重い馬場・上り坂への強さ</td></tr><tr><td>スタミナ（0〜100）</td><td>同上</td><td>体力の量。残すほど最後に伸び、尽きると止まる</td></tr><tr><td>位置取りの好み → 脚質</td><td>同上</td><td>先頭からどれだけ離れて走るか（逃げ・先行・差し・追込）、前に行く争い、外へ持ち出す動き</td></tr><tr><td>仕掛け位置（％）</td><td>同上</td><td>全体の何割を走った所でスパートするか</td></tr><tr><td>性別と斤量</td><td>牡57kg・牝55kg</td><td>斤量1kgで約0.1％遅くなる（性別は斤量だけに効く）</td></tr><tr><td>やる気・毛並み（主観）</td><td>出走馬のつまみ（初期値0）</td><td>±0.4％まで。小さく効かせている</td></tr><tr><td>馬番 → 枠・ゲート</td><td>頭数から自動</td><td>ゲートの内外の位置と、枠の色</td></tr><tr><td>馬場（良〜不良）</td><td>条件タブ</td><td>速さと体力の減り。パワーが高いほど影響が小さい</td></tr><tr><td>天候</td><td>条件タブ</td><td>雨で少し遅く、体力が減りやすい</td></tr><tr><td>コース</td><td>東京 芝1600m／中山 芝2500m（内回り）の近似</td><td>コーナーの半径（小回りほど遅い）・外を回る距離・上り坂と下り坂・距離に応じた道中の流れ</td></tr><tr><td>展開</td><td>計算の中で決まる</td><td>流れの速さ（前に行きたい馬の数＋日ごとのばらつき）、後ろにつくと風よけで体力が減りにくい、前が詰まると減速</td></tr><tr><td>ばらつき</td><td>計算の中で決まる</td><td>当日の調子、出遅れ（約5％の馬）</td></tr></table>
         <h2>これから入れる予定の値</h2>
-        <table class="ref"><tr><th>値</th><th>取り先</th><th>使い道</th></tr><tr><td>実際のハロンタイム・上り3ハロン・通過順</td><td>JRA公式の結果ページ</td><td>計算の係数を過去のレースに合わせ込む（流れの形・最後の伸び）</td></tr><tr><td>各馬の過去の成績（他のコースも）</td><td>同上</td><td>スピード・パワー・スタミナ・脚質を自動で推定</td></tr><tr><td>騎手の癖</td><td>同上</td><td>仕掛け位置・位置取りのくせ</td></tr><tr><td>加速力・最高速を個別に</td><td>同上</td><td>今はスピード・パワーから出している</td></tr><tr><td>馬体重と増減・年齢</td><td>同上</td><td>調子と成長</td></tr><tr><td>他の競馬場・距離・ダート・仮柵（A〜D）</td><td>コースの公表値</td><td>コースを選べるようにする</td></tr><tr><td>調教・血統</td><td>外部の採点など</td><td>経験の少ない馬の裏付け</td></tr><tr><td>人気・単勝オッズ</td><td>結果ページ</td><td>予測の確かめ（人気から出る確率と比べる）</td></tr><tr><td>外部で作った採点データ</td><td>AIなどで作ったファイル</td><td>下の対応表で能力に変換（試作中）</td></tr></table>
+        <table class="ref"><tr><th>値</th><th>取り先</th><th>使い道</th></tr><tr><td>実際のハロンタイム・上り3ハロン・通過順</td><td>JRA公式の結果ページ</td><td>計算の係数を過去のレースに合わせ込む（流れの形・最後の伸び）</td></tr><tr><td>各馬の過去の成績（他のコースも）</td><td>同上</td><td>スピード・パワー・スタミナ・脚質を自動で推定</td></tr><tr><td>騎手の癖</td><td>同上</td><td>仕掛け位置・位置取りのくせ</td></tr><tr><td>加速力・最高速を個別に</td><td>同上</td><td>今はスピード・パワーから出している</td></tr><tr><td>馬体重と増減・年齢</td><td>同上</td><td>調子と成長</td></tr><tr><td>他の競馬場・距離・ダート・仮柵（A〜D）</td><td>コースの公表値</td><td>コースを増やす（中山 芝2500m は v0.4 で追加済み）</td></tr><tr><td>調教・血統</td><td>外部の採点など</td><td>経験の少ない馬の裏付け</td></tr><tr><td>人気・単勝オッズ</td><td>結果ページ</td><td>予測の確かめ（人気から出る確率と比べる）</td></tr><tr><td>外部で作った採点データ</td><td>AIなどで作ったファイル</td><td>下の対応表で能力に変換（試作中）</td></tr></table>
         <h2>読み込んだ採点データの変換（試作）</h2>
         <p class="note">11項目・130点満点の採点を読み込んだ時の変換です。各項目を満点に対する割合にし、能力の0〜100へ直します（満点の半分で55）。採点が「そのレースの中での比べ合い」なのか「全レース共通の物差し」なのかは未確認で、どちらかで意味が変わります。トラックバイアスなどは馬の能力ではなく「その日の馬場と枠・脚質の相性」なので、能力に足すと二重に効くため入れていません。今後は「内／外・前／後ろのどちらが有利か」とその強さに分けて受け取る予定です。対応は仮<span class="kari">仮</span>です。</p>
         <table class="ref"><tr><th>採点の項目（配点）</th><th>計算の値</th><th>いまの扱い</th></tr><tr><td>近走内容（10）＋近走上がり3ハロン（5）</td><td>スピード</td><td>反映</td></tr><tr><td>調教（10）＋馬場適正（5）</td><td>パワー</td><td>反映</td></tr><tr><td>距離適性（10）＋血統（5）</td><td>スタミナ</td><td>反映</td></tr><tr><td>脚質の文字（逃げ・先行・差し・追込）</td><td>位置取りの好み</td><td>反映（無い馬は差しの手前＝50）</td></tr><tr><td>騎手（15）</td><td>やる気の枠に小さく上乗せ</td><td>反映（±0.4％まで）</td></tr><tr><td>脚質（20）の点数</td><td>—</td><td>未反映（脚質の確かさは計算に場所がまだ無い）</td></tr><tr><td>トラックバイアス（30）・ラップ適性（10）・枠番有利不利（10）</td><td>—</td><td>未反映（その日の馬場の偏り・流れの型・並びは、計算の仕組みを足してから）</td></tr></table>
@@ -196,31 +197,64 @@
 <script>
 
 "use strict";
-// ================= コース（東京・芝1600m の近似） =================
-// 発走は向正面。向正面 542m → 3〜4コーナー（半円で近似）→ 直線 525.9m。
-const COURSE = { name:"東京 芝1600m", L1:542, L3:525.9, total:1600, width:26 };
-COURSE.A = COURSE.total - COURSE.L1 - COURSE.L3;          // コーナー部分の長さ（内ラチ沿い）
-COURSE.R = COURSE.A / Math.PI;                            // コーナーの半径
-COURSE.straightDraw = 560;                                // 絵の直線の長さ
-COURSE.slope = [COURSE.total-460, COURSE.total-300];      // 直線の上り坂（残り460m〜300m）
-COURSE.corner3 = COURSE.L1, COURSE.corner4 = COURSE.L1 + COURSE.A;
-
-function posOf(s, d){
-  const {L1,A,R} = COURSE;
-  if (s < L1) return {x:L1 - s, y:-d};
-  if (s < L1 + A){ const th=(s-L1)/R, r=R+d; return {x:-r*Math.sin(th), y:R - r*Math.cos(th)}; }
-  return {x:s - L1 - A, y:2*R + d};
+// ================= コース（区間の並びで表す・すべて公表値からの近似＝仮） =================
+// 区間 = 直線 {k:"S", len} か コーナー {k:"A", len, R, t}（t：+1=右回り -1=左回り）。d は内ラチからの外向きの距離。
+// 坂 = {from, to, rise}（m・rise は高さの変化。上りが +）。c3/c4 = 最後のコーナーの入口と出口（通過順を取る所）。
+const COURSE_DEFS = {
+  tokyo1600: (()=>{ const L1=542, L3=525.9, total=1600, A=total-L1-L3, R=A/Math.PI;
+    return { key:"tokyo1600", name:"東京 芝1600m", short:"東京・芝1600m", total, width:26, pose:{x:L1, y:0, th:Math.PI},
+      segs:[{k:"S",len:L1},{k:"A",len:A,R,t:-1},{k:"S",len:L3}],
+      loop:{fromS:L1, segs:[{k:"A",len:A,R,t:-1},{k:"S",len:560},{k:"A",len:A,R,t:-1},{k:"S",len:560}]},
+      slopes:[{from:total-460, to:total-300, rise:2.0}], paceScale:1, note:"向正面から発走・3〜4コーナーを半円で近似・直線525.9m・残り460〜300mに上り坂" }; })(),
+  nakayama2500: (()=>{ const lap=1667.1, total=2500, F1=total-lap, Ri=135, Ro=180, outer=F1-192-310, Lh=400, Ai=Math.PI*Ri, Lb=lap-Lh-2*Ai;
+    return { key:"nakayama2500", name:"中山 芝2500m（内回り）", short:"中山・芝2500m", total, width:26, pose:{x:0, y:0, th:0},
+      segs:[{k:"S",len:192},{k:"A",len:outer,R:Ro,t:1},{k:"S",len:310},{k:"S",len:Lh-310},{k:"A",len:Ai,R:Ri,t:1},{k:"S",len:Lb},{k:"A",len:Ai,R:Ri,t:1},{k:"S",len:310}],
+      loop:{fromS:F1, segs:[{k:"S",len:Lh-310},{k:"A",len:Ai,R:Ri,t:1},{k:"S",len:Lb},{k:"A",len:Ai,R:Ri,t:1},{k:"S",len:310}]},
+      slopes:[{from:192, to:192+outer, rise:-2.9},                       // 外回り3〜4コーナー：下り
+              {from:F1-180, to:F1-70, rise:2.2},                         // 1回目のゴール前の急坂
+              {from:F1-70, to:F1+(Lh-310)+Ai/2, rise:1.0},               // 1〜2コーナーの中ほどまで緩い上り
+              {from:F1+(Lh-310)+Ai/2, to:F1+(Lh-310)+Ai, rise:-0.3},     // 2コーナー：わずかに下り
+              {from:F1+(Lh-310)+Ai+Lb, to:F1+(Lh-310)+2*Ai+Lb, rise:-2.9},// 3〜4コーナー：下り
+              {from:total-180, to:total-70, rise:2.2}],                  // 2回目（ゴール前）の急坂
+      paceScale:Math.pow(1600/total,0.13), firstPass:F1,
+      note:`外回り3コーナー手前から発走（最初のコーナーまで192m）→外回り3〜4コーナー→ゴール前を1回通過→内回りを1周（1周${lap}m・直線310m）。右回り・コーナー6回・急坂（高低差2.2m）を2回。コーナーの半径（内${Ri}m・外${Ro}m）と高低の並びは近似` }; })(),
+};
+function buildCourse(def){
+  const C = { ...def }, run=(pose, segs, s0)=>{ let {x,y,th}=pose, s=s0; const out=[];
+    for (const g of segs){ const e={...g, s0:s, s1:s+g.len, x, y, th};
+      if (g.k==="A"){ const ln=[-Math.sin(th), Math.cos(th)]; e.cx=x+g.t*g.R*ln[0]; e.cy=y+g.t*g.R*ln[1]; th+=g.t*g.len/g.R; const l2=[-Math.sin(th), Math.cos(th)]; x=e.cx-g.t*g.R*l2[0]; y=e.cy-g.t*g.R*l2[1]; }
+      else { x+=Math.cos(th)*g.len; y+=Math.sin(th)*g.len; }
+      s+=g.len; out.push(e); }
+    return {segs:out, end:{x,y,th}}; };
+  const turn = def.segs.find(g=>g.k==="A").t;
+  C.turn = turn; C.S = run(def.pose, def.segs, 0).segs;
+  const arcs = C.S.filter(g=>g.k==="A"); C.firstCorner = arcs[0].s0; C.corner3 = arcs[arcs.length-1].s0; C.corner4 = arcs[arcs.length-1].s1;
+  C.slope = (()=>{ const up=def.slopes.filter(z=>z.rise>0); return up.length?[up[up.length-1].from, up[up.length-1].to]:[C.total,C.total]; })();
+  C.lapStart = C.total % 200 || 200;
+  C.drainScale = Math.pow(1600/C.total, 0.74);
+  const lp = pointAt(C.S, def.loop.fromS, 0, turn); C.L = run({x:lp.x, y:lp.y, th:lp.th}, def.loop.segs, 0).segs; C.loopLen = def.loop.segs.reduce((a,g)=>a+g.len,0);
+  return C;
 }
-function onArc(s){ return s >= COURSE.L1 && s < COURSE.L1 + COURSE.A; }
-// 絵のための1周（右のコーナーも描く）
-function loopPoints(d){
-  const {R} = COURSE, W = COURSE.straightDraw, pts=[];
-  for (let x=W; x>=0; x-=10) pts.push({x, y:-d});
-  for (let k=0;k<=60;k++){ const th=Math.PI*k/60, r=R+d; pts.push({x:-r*Math.sin(th), y:R - r*Math.cos(th)}); }
-  for (let x=0; x<=W; x+=10) pts.push({x, y:2*R+d});
-  for (let k=0;k<=60;k++){ const th=Math.PI*k/60, r=R+d; pts.push({x:W + r*Math.sin(th), y:R + r*Math.cos(th)}); }
-  return pts;
+function pointAt(S, s, d, turn){
+  let e = S[0]; if (s >= S[0].s0) for (const g of S){ e=g; if (s < g.s1) break; }
+  const u = s - e.s0;
+  if (e.k==="A" && u>=0 && u<=e.len){ const th=e.th+e.t*u/e.R, ln=[-Math.sin(th), Math.cos(th)], r=e.R+d;   // 外ほど半径が大きい
+    return {x:e.cx - e.t*r*ln[0], y:e.cy - e.t*r*ln[1], th}; }
+  if (e.k==="A"){ const end=pointAt([{...e,k:"A"}], e.s1-1e-6, 0, turn); const th=end.th; const ln=[-Math.sin(th), Math.cos(th)];   // コーナーの外へはみ出した分は接線の延長
+    return {x:end.x + Math.cos(th)*(u-e.len) - turn*ln[0]*d, y:end.y + Math.sin(th)*(u-e.len) - turn*ln[1]*d, th}; }
+  const ln=[-Math.sin(e.th), Math.cos(e.th)];
+  return {x:e.x + Math.cos(e.th)*u - turn*ln[0]*d, y:e.y + Math.sin(e.th)*u - turn*ln[1]*d, th:e.th};
 }
+let COURSE = buildCourse(COURSE_DEFS.tokyo1600);
+function posOf(s, d){ return pointAt(COURSE.S, s, d, COURSE.turn); }
+function arcAt(s){ for (const g of COURSE.S) if (g.k==="A" && s>=g.s0 && s<g.s1) return g; return null; }
+function onArc(s){ return !!arcAt(s); }
+function gradeAt(s){ for (const z of COURSE.slopes) if (s>z.from && s<z.to) return 100*z.rise/(z.to-z.from); return 0; }   // ％（上りが +）
+// 絵のための1周（コースの1周＋レースで使う区間）
+function loopPoints(d){ const pts=[]; for (let s=0; s<=COURSE.loopLen; s+=8) pts.push(pointAt(COURSE.L, Math.min(s, COURSE.loopLen-1e-6), d, COURSE.turn)); return pts; }
+function courseBox(){ let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9; const add=p=>{ minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x); minY=Math.min(minY,p.y); maxY=Math.max(maxY,p.y); };
+  for (const d of [0, COURSE.width]){ loopPoints(d).forEach(add); for (let s=-10; s<=COURSE.total+40; s+=20) add(posOf(s,d)); }
+  return {minX, maxX, minY, maxY}; }
 
 // ================= 乱数 =================
 function rng(seed){ let a = seed>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
@@ -257,7 +291,7 @@ const GOING = {"良":1.0,"稍重":0.992,"重":0.982,"不良":0.970};
 const WEATHER = {"晴":[1,1],"曇":[1,1],"雨":[0.998,1.02]};
 const DT = 0.1, LANE = 1.25;
 // 効き目の係数（すべて仮・次の段で過去のレースに合わせ込む）
-const K = { draft:0.8, wind:1.08, gap:12, eb:3.5, ebTh:0.15, ebCap:1.6, swingAhead:250, swingLook:14, paceSd:0.25, contest:0.2, draftLen:7, draftW:2.2, topFade:0.08, fadeE:0.25 };
+const K = { draft:0.8, wind:1.08, gap:12, eb:3.5, ebTh:0.15, ebCap:1.6, swingAhead:250, swingLook:14, paceSd:0.25, contest:0.2, draftLen:7, draftW:2.2, topFade:0.08, fadeE:0.25, tuckLat:0.9 };
 
 class Race{
   constructor(horses, cond, seed){
@@ -265,7 +299,7 @@ class Race{
     this.laps = []; this.finished = [];
     const g = GOING[cond.going], [wv, wd] = WEATHER[cond.weather];
     const fronts = horses.filter(h=>h.pref<30).length;
-    this.pace = 17.1 + 0.06*Math.min(fronts,4) + gauss(this.r)*K.paceSd;   // 道中の流れ（日によって速い・遅いがある）   // 道中の流れ（前に行きたい馬が多いほど速い）
+    this.pace = (17.1 + 0.06*Math.min(fronts,4) + gauss(this.r)*K.paceSd)*COURSE.paceScale;   // 道中の流れ（日によって速い・遅いがある）   // 道中の流れ（前に行きたい馬が多いほど速い）
     this.H = horses.map((h,i)=>{
       const goingF = 1 - (1-g)*(1.3 - 0.6*h.pow/100);
       const form = 1 + gauss(this.r)*0.009;                             // 当日の調子（ばらつき）
@@ -280,7 +314,7 @@ class Race{
         spurtAt: COURSE.total*h.spurt/100, wantGap: h.pref/100*K.gap,
         fin:null, t3:null, c3:null, c4:null, blocked:0 };
     });
-    this.nextLap = 200; this.lapT = 0; this.lead = this.H[0]; this.overlaps = 0;
+    this.nextLap = COURSE.lapStart; this.lapT = 0; this.lead = this.H[0]; this.overlaps = 0;
   }
   step(){
     const H = this.H, C = COURSE, t = this.t + DT;
@@ -297,9 +331,11 @@ class Race{
       else want = a.top*(1 - K.topFade*(1 - Math.min(1, Math.max(0, a.E)/K.fadeE))) + Math.min(K.ebCap, K.eb*Math.max(0, a.E - K.ebTh));  // 末脚：体力を残した馬ほど伸び、体力が減ると最高速も下がる
       // 前に行きたい馬同士の競り合い（序盤〜中盤）
       if (a.h.pref < 30 && a.s > 150 && a.s < 900 && a.s < a.spurtAt && H.some(o=>o!==a && o.h.pref<30 && Math.abs(o.s-a.s)<3 && o.s>=leadS-4)) want += K.contest;
-      if (onArc(a.s)) want = Math.min(want, 16.2 + 0.008*(C.R + a.d));        // コーナーの速さの上限
-      const up = a.s>C.slope[0] && a.s<C.slope[1];
-      if (up) want *= 1 - 0.03*(1.2 - 0.6*a.h.pow/100);                       // 上り坂
+      const arc = arcAt(a.s);
+      if (arc) want = Math.min(want, 16.2 + 0.008*(arc.R + a.d));              // コーナーの速さの上限（小回りほど遅い）
+      const gr = gradeAt(a.s);                                                  // 坂（％・上りが +）
+      if (gr>0) want *= 1 - 0.024*gr*(1.2 - 0.6*a.h.pow/100);                  // 上り坂（東京の坂 1.25％で 3％落ちる）
+      else if (gr<0) want *= 1 + 0.006*Math.min(3,-gr);                         // 下り坂は少し速く
       if (a.E <= 0) want = Math.min(want, a.base*0.93);                        // 体力切れ
       // 前の馬（詰まり）と後ろに付く利
       let b=null, bd=1e9, draft=false, wind=true;
@@ -323,9 +359,10 @@ class Race{
         const free = nd < C.width-1 && !H.some(o=>o!==a && Math.abs(o.s-a.s)<2.4 && Math.abs(o.d-nd)<LANE*0.85);
         if (free) lat = +0.9; else a.blocked += DT;
       } else {
-        const nd = a.d - 0.6;
-        const free = nd > 0.5 && !H.some(o=>o!==a && Math.abs(o.s-a.s)<2.2 && o.d < a.d-0.05 && o.d > a.d-LANE*1.1);
-        if (free) lat = -0.35;
+        const early = a.s < C.firstCorner + 60;                                  // 最初のコーナーまでは内へ寄せにいく
+        const near = H.filter(o=>o!==a && Math.abs(o.s-a.s)<(early?2.7:3.2) && o.d < a.d-0.05);   // 内側の横〜斜め前後にいる馬（序盤は少し積極的に寄る）
+        const room = Math.min(a.d - 0.5, ...near.map(o=>a.d - o.d - 1.0));      // 横の余裕（1.0m＝馬どうしの横の間）
+        if (room > 0.02) lat = -Math.min(early ? K.tuckLat : 0.35, room*2);  // 余裕の分だけ斜めに内へ（v0.4）
       }
       // 速さの更新
       const accNow = a.s < 150 ? a.startAcc : (a.s>=a.spurtAt ? a.acc : 0.35);
@@ -333,10 +370,10 @@ class Race{
       a.v += Math.max(-brake*DT, Math.min(accNow*DT, want - a.v));
       a.d = Math.max(0.5, Math.min(C.width-1, a.d + lat*DT));
       // 体力
-      const drain = 0.0118*Math.pow(a.v/17.2,4)*a.drainMul*(up?1.3:1)*(draft?K.draft:1)*(wind?K.wind:1);
+      const drain = 0.0118*Math.pow(a.v/17.2,4)*a.drainMul*(gr>0?1+0.24*gr:gr<0?1-0.04*Math.min(3,-gr):1)*(draft?K.draft:1)*(wind?K.wind:1)*C.drainScale;
       a.E -= drain*DT;
       // 進む（コーナーでは外ほど内ラチ換算で進みが減る）
-      const adv = onArc(a.s) ? a.v*DT*C.R/(C.R+a.d) : a.v*DT;
+      const adv = arc ? a.v*DT*arc.R/(arc.R+a.d) : a.v*DT;
       const s0 = a.s; a.s += adv;
       if (a.t3===null && a.s>=C.total-600) a.t3 = t - (a.s-(C.total-600))/a.v;
       if (s0<C.corner3 && a.s>=C.corner3) a.c3 = true;
@@ -382,6 +419,10 @@ function seg(id, items, key, cb, label){
     if (st[key]===it) b.className="on";
     b.onclick=()=>{ st[key]=it; seg(id, items, key, cb, label); cb&&cb(); }; el.appendChild(b); }
 }
+function setCourse(key){ COURSE = buildCourse(COURSE_DEFS[key]); loops = { in:loopPoints(0), out:loopPoints(COURSE.width) }; COURSE.box = courseBox();
+  st.course = key; $("courseName").textContent = COURSE.short; seg("course", Object.keys(COURSE_DEFS), "course", ()=>{ setCourse(st.course); resetRace(); }, k=>COURSE_DEFS[k].name); }
+st.course = "tokyo1600";
+seg("course", Object.keys(COURSE_DEFS), "course", ()=>{ setCourse(st.course); resetRace(); }, k=>COURSE_DEFS[k].name);
 seg("going", ["良","稍重","重","不良"], "going", ()=>{ if(st.phase==="ready") draw(); });
 seg("weather", ["晴","曇","雨"], "weather", ()=>{ if(st.phase==="ready") draw(); });
 seg("field", [12,14,16,18], "field", ()=>{ horses = makeHorses(st.field, st.seed); buildCards(); resetRace(); });
@@ -420,7 +461,7 @@ function buildCards(){
 // ---------- 描画の準備 ----------
 const view = $("view"), mini = $("mini");
 const vctx = view.getContext("2d"), mctx = mini.getContext("2d");
-const loops = { in:loopPoints(0), out:loopPoints(COURSE.width) };
+let loops = { in:loopPoints(0), out:loopPoints(COURSE.width) }; COURSE.box = courseBox();
 function fit(){ for (const c of [view, mini]){ const r=c.getBoundingClientRect(), dpr=Math.min(2, window.devicePixelRatio||1); c.width=Math.max(1,r.width*dpr); c.height=Math.max(1,r.height*dpr); c.getContext("2d").setTransform(dpr,0,0,dpr,0,0); } }
 window.addEventListener("resize", ()=>{ fit(); draw(); });
 new ResizeObserver(()=>{ fit(); draw(); }).observe($("stage"));
@@ -446,17 +487,21 @@ function drawTrack(ctx, tf, detail){
   loops.in.slice().reverse().forEach((p,i)=>{ const q=P(p); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y); }); ctx.closePath();
   const goingCol = {"良":"#2f6b3a","稍重":"#2b6236","重":"#275831","不良":"#244f2d"}[st.going];
   ctx.fillStyle = goingCol; ctx.fill("evenodd");
+  ctx.beginPath(); for (let s=-20; s<=COURSE.total+60; s+=8){ const q=P(posOf(s,0)); s===-20?ctx.moveTo(q.x,q.y):ctx.lineTo(q.x,q.y); }
+  for (let s=COURSE.total+60; s>=-20; s-=8){ const q=P(posOf(s,COURSE.width)); ctx.lineTo(q.x,q.y); } ctx.closePath(); ctx.fill();
   if (detail){
     ctx.save(); ctx.clip("evenodd"); ctx.globalAlpha=.08; ctx.fillStyle="#000";
-    for (let s=0;s<COURSE.total+COURSE.L3;s+=40){ const a=P(posOf(s,0)), b=P(posOf(s,COURSE.width)), c=P(posOf(s+20,COURSE.width)), d=P(posOf(s+20,0)); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.lineTo(c.x,c.y); ctx.lineTo(d.x,d.y); ctx.fill(); }
+    for (let s=-20;s<COURSE.total+60;s+=40){ const a=P(posOf(s,0)), b=P(posOf(s,COURSE.width)), c=P(posOf(s+20,COURSE.width)), d=P(posOf(s+20,0)); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.lineTo(c.x,c.y); ctx.lineTo(d.x,d.y); ctx.fill(); }
     ctx.restore();
   }
   for (const [pts,w] of [[loops.in,detail?3:1.2],[loops.out,detail?2:1]]){ ctx.beginPath(); pts.forEach((p,i)=>{ const q=P(p); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y); }); ctx.closePath(); ctx.strokeStyle="#f2f2ea"; ctx.lineWidth=w; ctx.stroke(); }
   const mark=(s,col,lw,label)=>{ const a=P(posOf(s,-1)), b=P(posOf(s,COURSE.width+1)); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.stroke();
-    if (label && detail){ const c=P(posOf(s,COURSE.width+4)); ctx.fillStyle=col; ctx.font="bold 12px sans-serif"; ctx.textAlign="center"; ctx.fillText(label,c.x,c.y+(posOf(s,0).y>COURSE.R?12:0)); } };
+    if (label && detail){ const c=P(posOf(s,COURSE.width+4)); ctx.fillStyle=col; ctx.font="bold 12px sans-serif"; ctx.textAlign="center"; ctx.fillText(label,c.x,c.y); } };
   for (let s=200;s<COURSE.total;s+=200) mark(s,"rgba(255,255,255,.55)",1,"残り"+(COURSE.total-s));
   mark(COURSE.total,"#e8b04a",3,"ゴール");
-  if (detail){ const a=P(posOf(COURSE.slope[0],-3)), b=P(posOf(COURSE.slope[1],-3)); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.strokeStyle="#d9694a"; ctx.lineWidth=4; ctx.stroke(); const c=P(posOf((COURSE.slope[0]+COURSE.slope[1])/2,-6)); ctx.fillStyle="#d9694a"; ctx.font="11px sans-serif"; ctx.textAlign="center"; ctx.fillText("上り坂",c.x,c.y); }
+  if (detail) for (const z of COURSE.slopes){ const up=z.rise>0, col=up?"#d9694a":"#6aa6d9", a=P(posOf(z.from,-3)), b=P(posOf(z.to,-3)); ctx.beginPath();
+    for (let s=z.from; s<=z.to; s+=5){ const q=P(posOf(s,-3)); s===z.from?ctx.moveTo(q.x,q.y):ctx.lineTo(q.x,q.y); } ctx.strokeStyle=col; ctx.lineWidth=4; ctx.stroke();
+    const c=P(posOf((z.from+z.to)/2,-7)); ctx.fillStyle=col; ctx.font="11px sans-serif"; ctx.textAlign="center"; ctx.fillText((up?"上り":"下り")+" "+Math.abs(z.rise).toFixed(1)+"m",c.x,c.y); }
 }
 function drawGate(ctx, tf, sc, n, open){
   // 発走ゲート：馬の数だけ仕切りを描く。開くと薄くなって消える
@@ -487,7 +532,7 @@ function drawHorse(ctx, tf, sc, a, s, d){
 
 function camTarget(W,Hh,k){
   const race=st.race;
-  if (st.view==="全体"){ const minX=-COURSE.R-COURSE.width-10, maxX=COURSE.straightDraw+COURSE.R+COURSE.width+10, minY=-COURSE.width-10, maxY=2*COURSE.R+COURSE.width+10;
+  if (st.view==="全体"){ const B=COURSE.box, minX=B.minX-10, maxX=B.maxX+10, minY=B.minY-10, maxY=B.maxY+10;
     const sc=Math.min(W/(maxX-minX), Hh/(maxY-minY)); return {x:(minX+maxX)/2, y:(minY+maxY)/2, sc}; }
   if (!race){ const p=posOf(6,COURSE.width/2); return {x:p.x, y:p.y, sc:Math.max(7, Math.min(16, Math.min(W/80, Hh/(COURSE.width+10))))}; }
   const ss=race.H.map(a=>a.ps+(a.s-a.ps)*k).sort((a,b)=>b-a);
@@ -521,7 +566,7 @@ function draw(k=1, dtFrame=0){
   $("mini").style.display = st.view==="全体" ? "none" : "block";
   if (st.view!=="全体"){
     const mw=mini.clientWidth, mh=mini.clientHeight; mctx.clearRect(0,0,mw,mh);
-    const minX=-COURSE.R-COURSE.width, maxX=COURSE.straightDraw+COURSE.R+COURSE.width, minY=-COURSE.width, maxY=2*COURSE.R+COURSE.width;
+    const B=COURSE.box, minX=B.minX, maxX=B.maxX, minY=B.minY, maxY=B.maxY;
     const ms=Math.min((mw-12)/(maxX-minX),(mh-12)/(maxY-minY)), ox=(mw-(maxX-minX)*ms)/2, oy=(mh-(maxY-minY)*ms)/2;
     const mtf=(x,y)=>({x:ox+(x-minX)*ms, y:oy+(y-minY)*ms});
     drawTrack(mctx, mtf, false);
@@ -701,10 +746,12 @@ $("impGo").onclick = ()=>{
     const notes = checkRace(r);
     const { hs, warn, unsure } = horsesFromRace(r, $("impHollow").checked);
     horses = hs; st.field = hs.length; seg("field", [12,14,16,18], "field", ()=>{ horses = makeHorses(st.field, st.seed); $("raceLabel").textContent=""; $("fakeNote").style.display=""; buildCards(); resetRace(); });
-    const sameCourse = r.surface==="芝" && +r.distance===1600;
+    const ck = Object.keys(COURSE_DEFS).find(k=>{ const d=COURSE_DEFS[k]; return d.name.startsWith(String(r.venue||"")) && d.total===+r.distance && r.surface==="芝"; });
+    if (ck && ck!==st.course) setCourse(ck);
+    const sameCourse = !!ck;
     $("raceLabel").textContent = `${r.venue}${r.raceNo??""}R ${r.name}　`; $("fakeNote").style.display="none";
     $("impMsg").innerHTML = `${r.venue}${r.raceNo??""}R を読み込みました（${hs.length}頭）。` +
-      (sameCourse ? "" : `<br>本来は ${r.venue}${r.surface||""}${r.distance||""}m ですが、今は東京芝1600mで走らせます<span class="kari">仮</span>。`) +
+      (sameCourse ? `<br>コースを ${COURSE.name} にしました（形は近似<span class="kari">仮</span>）。` : `<br>本来は ${r.venue}${r.surface||""}${r.distance||""}m ですが、そのコースはまだ無いので ${COURSE.short} で走らせます<span class="kari">仮</span>。`) +
       (warn.length ? `<br>能力の入っていない馬（${warn.join("・")}番）は全て50にしました。` : "") +
       (hs.some(h=>h.label!==h.no) ? `<br>馬番が飛んでいたので、1番から詰めて並べ直しました<span class="kari">仮</span>。` : "") +
       notes.map(n=>`<br><span style="color:var(--warn)">注意：</span>${n}`).join("") +
@@ -750,7 +797,7 @@ $("impSample").onclick = ()=>{
 
 buildCards(); fit(); draw(); requestAnimationFrame(loop);
 // 確かめ用（画面の外から呼べる）
-window.__sim = { Race, makeHorses, COURSE, st, K, get horses(){return horses;}, draw, startRace, normalizeImport, horsesFromRace, fromScores };
+window.__sim = { Race, makeHorses, get COURSE(){return COURSE;}, st, K, get horses(){return horses;}, draw, startRace, normalizeImport, horsesFromRace, fromScores };
 if ('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js');
 </script>
 </body>
