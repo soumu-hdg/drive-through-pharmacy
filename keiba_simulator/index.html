@@ -94,7 +94,9 @@
   @media (max-width: 860px) and (orientation: portrait){
     #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(240px,54%) minmax(0,1fr);grid-template-areas:"head" "stagecol" "side"}
     #stagecol{border-right:0}
-    header{padding:6px 10px} header h1{font-size:15px}
+    header{padding:6px 10px} header h1{font-size:15px;white-space:nowrap}
+    header .meta{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px}
+    header .meta .kari{display:none}
     #mini{width:38%}
     #board{bottom:56px;font-size:12px}
   }
@@ -148,12 +150,13 @@
         <div class="row"><label>馬場</label><span class="seg" id="going"></span></div>
         <div class="row"><label>天候</label><span class="seg" id="weather"></span></div>
         <div class="row"><label>頭数</label><span class="seg" id="field"></span></div>
-        <div class="row"><label></label><button class="btn sub" id="reroll">架空の馬を作り直す</button></div>
+        <div class="row"><label>出走馬</label><button class="btn" id="builtinArima">有馬記念2026 登録馬</button><button class="btn sub" id="reroll">架空の馬を作り直す</button></div>
         <h2>見え方</h2>
         <div class="row"><label>省電力</label><span class="seg" id="power"></span><span class="note">オンにすると1秒30コマで描きます</span></div>
         <div class="row"><label>終盤</label><span class="seg" id="slowmo"></span><span class="note">ゴール前をゆっくり見せます</span></div>
       </div>
       <div class="panel" id="p-horses">
+        <div class="row" style="margin-bottom:8px"><button class="btn" id="builtinArima2">有馬記念2026 登録馬で走らせる</button><span class="note">12/16時点の登録21頭から出走できる16頭（能力は近走からの推定<span class="kari">仮</span>）</span></div>
         <div id="imp"><b>データを読み込む</b>（試作）<span class="kari">仮</span>
           <div class="note">AIなどで作った採点や能力のファイル（JSON）から、出走馬を入れ替えます。ファイルはこの端末の中だけで使います。</div>
           <div class="row"><label class="btn sub" style="display:inline-flex;align-items:center">ファイルを選ぶ<input type="file" id="impFile" accept=".json,application/json" hidden></label>
@@ -729,6 +732,15 @@ function horsesFromRace(r, treatHollow){
   return { hs, warn, unsure };
 }
 let impRaces = [];
+// 収録したレース（tools/embed_builtin.py が data/ の JSON から書き込む。手で直さない）
+const BUILTIN = /*BUILTIN_START*/{"arima2026":{"format":"keiba-sim-input","version":"0.2","source":{"made_by":"Claude Code（Muse と方針を相談）","made_at":"2026-12-16T18:45+09:00","note":"第71回有馬記念の特別登録21頭（12/13発表）。近走は公開ページから。能力値は近走からの推定で全部仮。除外対象5頭は scratched。オッズ・結果は入れていない。","score_scale":"global"},"races":[{"date":"2026-12-27","venue":"中山","raceNo":11,"name":"有馬記念","surface":"芝","distance":2500,"rail":null,"going":null,"weather":null,"market":{"taken_at":null,"note":"人気・オッズはまだ無い"},"horses":[{"no":1,"name":"アクアヴァーナル","sex":"牝","age":5,"burden":56,"jockey":null,"style":"差し","params":{"spd":61,"sta":60,"pow":58,"pref":33},"scratched":true},{"no":2,"name":"アドマイヤテラ","sex":"牡","age":5,"burden":58,"jockey":"岩田康誠","style":"差し","params":{"spd":57,"sta":58,"pow":58,"pref":49}},{"no":3,"name":"ヴェルテンベルク","sex":"牡","age":6,"burden":58,"jockey":null,"style":"追込","params":{"spd":57,"sta":57,"pow":57,"pref":94}},{"no":4,"name":"エコロディノス","sex":"牡","age":4,"burden":58,"jockey":"田口貫太","style":"先行","params":{"spd":57,"sta":58,"pow":56,"pref":18}},{"no":5,"name":"キングスコール","sex":"牡","age":4,"burden":58,"jockey":null,"style":"差し","params":{"spd":55,"sta":57,"pow":54,"pref":57},"scratched":true},{"no":6,"name":"クロワデュノール","sex":"牡","age":4,"burden":58,"jockey":"C.デムーロ","style":"差し","params":{"spd":62,"sta":60,"pow":61,"pref":31}},{"no":7,"name":"コスモキュランダ","sex":"牡","age":5,"burden":58,"jockey":null,"style":"逃げ","params":{"spd":52,"sta":52,"pow":54,"pref":0}},{"no":8,"name":"ゴリアット","sex":"セ","age":6,"burden":58,"jockey":null,"style":"追込","params":{"spd":59,"sta":60,"pow":59,"pref":75}},{"no":9,"name":"ジュウリョクピエロ","sex":"牝","age":3,"burden":54,"jockey":"今村聖奈","style":"追込","params":{"spd":57,"sta":59,"pow":55,"pref":79}},{"no":10,"name":"シートゥサミット","sex":"牡","age":3,"burden":56,"jockey":null,"style":"逃げ","params":{"spd":58,"sta":58,"pow":57,"pref":6},"scratched":true},{"no":11,"name":"スティンガーグラス","sex":"牡","age":5,"burden":58,"jockey":"T.マーカンド","style":"追込","params":{"spd":51,"pow":51,"pref":94}},{"no":12,"name":"タガノデュード","sex":"牡","age":5,"burden":58,"jockey":null,"style":"追込","params":{"spd":57,"sta":56,"pow":56,"pref":86},"scratched":true},{"no":13,"name":"ダノンデサイル","sex":"牡","age":5,"burden":58,"jockey":null,"style":"差し","params":{"spd":62,"sta":60,"pow":60,"pref":59}},{"no":14,"name":"バステール","sex":"牡","age":3,"burden":56,"jockey":"川田将雅","style":"追込","params":{"spd":61,"sta":61,"pref":94}},{"no":15,"name":"ファミリータイム","sex":"牡","age":5,"burden":58,"jockey":"菅原明良","style":"差し","params":{"spd":55,"sta":56,"pow":51,"pref":47}},{"no":16,"name":"ヘデントール","sex":"牡","age":5,"burden":58,"jockey":null,"style":"差し","params":{"spd":59,"sta":60,"pow":57,"pref":64}},{"no":17,"name":"マイネルエンペラー","sex":"牡","age":6,"burden":58,"jockey":null,"style":"先行","params":{"spd":55,"sta":58,"pow":54,"pref":12},"scratched":true},{"no":18,"name":"マスカレードボール","sex":"牡","age":4,"burden":58,"jockey":null,"style":"差し","params":{"spd":57,"sta":56,"pref":55}},{"no":19,"name":"メイショウタバル","sex":"牡","age":5,"burden":58,"jockey":"武豊","style":"逃げ","params":{"spd":58,"sta":54,"pow":60,"pref":6}},{"no":20,"name":"レガレイラ","sex":"牝","age":5,"burden":56,"jockey":"岩田望来","style":"差し","params":{"spd":59,"sta":58,"pow":56,"pref":59}},{"no":21,"name":"ロブチェン","sex":"牡","age":3,"burden":56,"jockey":null,"style":"差し","params":{"spd":61,"sta":59,"pow":60,"pref":56}}]}]}}/*BUILTIN_END*/;
+function loadBuiltin(key){
+  const js = BUILTIN[key]; if (!js){ $("impMsg").textContent="収録のデータが見つかりません"; return; }
+  impRaces = normalizeImport(js);
+  $("impRace").innerHTML = impRaces.map((r,i)=>`<option value=${i}>${r.venue}${r.raceNo??""}R ${r.name}</option>`).join("");
+  $("impRace").value="0"; $("impPick").style.display="flex"; $("impGo").click();
+}
+$("builtinArima").onclick = $("builtinArima2").onclick = ()=>loadBuiltin("arima2026");
 $("impFile").onchange = async e=>{
   const f = e.target.files[0]; if (!f) return;
   try{
