@@ -197,7 +197,7 @@
         <div class="how"><b>スマホのホーム画面に置くには</b><br>
           <span class="note">iPhone：Safariで開き、下の共有ボタン → 「ホーム画面に追加」。<br>Android：Chromeの右上のメニュー → 「ホーム画面に追加」。</span></div>
         <div class="how"><b>馬名を押すと、くわしく見られます</b><br>
-          <span class="note">出走馬・結果・予測の馬名（点線の下線）を押すと、その馬に入れたデータ（能力値の出し方・元にした走・近走・そのレースのハロンタイム）と、この試走で差がついた記録（位置取り・前の馬に抑えられた時間・外を回った距離・風よけ・残っていた体力・上がり）が出ます。200回走らせた後は、同じ馬の勝った回と負けた回の違いも出ます。記録は原因の証明ではなく、係数が仮なので読み方も仮説です。公開版のページには近走の数字は載せていません。</span></div>
+          <span class="note">出走馬・結果・予測の馬名（点線の下線）を押すと、その馬に入れたデータ（能力値の出し方・元にした走・近走・そのレースのハロンタイム）と、この試走で差がついた記録（位置取り・仕掛けた後に前が詰まった時間・外を回った距離・風よけ・残っていた体力・上がり）が出ます。200回走らせた後は、同じ馬の勝った回と負けた回の違いも出ます。記録は原因の証明ではなく、係数が仮なので読み方も仮説です。公開版のページには近走の数字は載せていません。</span></div>
         <h2>いま計算に使っている値</h2>
         <p class="note">効き目の強さ（係数）はすべて仮<span class="kari">仮</span>です。実際のレースにはまだ合わせていません。</p>
         <table class="ref"><tr><th>値</th><th>どこから</th><th>計算での効き方</th></tr><tr><td>スピード（0〜100）</td><td>出走馬のつまみ／読み込み</td><td>ふだんの速さと最高速</td></tr><tr><td>パワー（0〜100）</td><td>同上</td><td>加速・スタート・重い馬場・上り坂への強さ</td></tr><tr><td>スタミナ（0〜100）</td><td>同上</td><td>体力の量。残すほど最後に伸び、尽きると止まる</td></tr><tr><td>位置取りの好み → 脚質</td><td>同上</td><td>先頭からどれだけ離れて走るか（逃げ・先行・差し・追込）、前に行く争い、外へ持ち出す動き</td></tr><tr><td>仕掛け位置（％）</td><td>同上</td><td>全体の何割を走った所でスパートするか</td></tr><tr><td>性別と斤量</td><td>牡57kg・牝55kg</td><td>斤量1kgで約0.1％遅くなる（性別は斤量だけに効く）</td></tr><tr><td>やる気・毛並み（主観）</td><td>出走馬のつまみ（初期値0）</td><td>±0.4％まで。小さく効かせている</td></tr><tr><td>馬番 → 枠・ゲート</td><td>頭数から自動</td><td>ゲートの内外の位置と、枠の色</td></tr><tr><td>馬場（良〜不良）</td><td>条件タブ</td><td>速さと体力の減り。パワーが高いほど影響が小さい</td></tr><tr><td>天候</td><td>条件タブ</td><td>雨で少し遅く、体力が減りやすい</td></tr><tr><td>コース</td><td>東京 芝1600m／中山 芝2500m（内回り）の近似</td><td>コーナーの半径（小回りほど遅い）・外を回る距離・上り坂と下り坂・距離に応じた道中の流れ</td></tr><tr><td>展開</td><td>計算の中で決まる</td><td>流れの速さ（前に行きたい馬の数＋日ごとのばらつき）、後ろにつくと風よけで体力が減りにくい、前が詰まると減速</td></tr><tr><td>ばらつき</td><td>計算の中で決まる</td><td>当日の調子、出遅れ（約5％の馬）</td></tr></table>
@@ -336,7 +336,7 @@ class Race{
         acc:0.45 + 0.005*h.pow, startAcc: 6.0 + 0.02*h.pow,
         drainMul:(1 + (1-g)*3)*wd, delay, late: delay>0.5,
         spurtAt: COURSE.total*h.spurt/100, wantGap: h.pref/100*K.gap,
-        fin:null, t3:null, c1:null, c3:null, c4:null, blocked:0,
+        fin:null, t3:null, c1:null, c3:null, c4:null, blocked:0, stuck:0,
         extra:0, saved:0, windCost:0, draftT:0, Espurt:null, vmax:0, Efin:null };   // 記録（理由の分析用・計算には使わない）
     });
     for (const a of this.H) a.E0 = a.E;
@@ -368,6 +368,7 @@ class Race{
       for (const o of H){ if (o===a) continue; const ds=o.s-a.s, dd=Math.abs(o.d-a.d);
         if (ds>0 && ds<2.8 && dd<LANE*0.95 && ds<bd){ b=o; bd=ds; }
         if (ds>0.8 && ds<K.draftLen && dd<K.draftW) draft=true; }
+      const wantFree = want;                                                  // 記録用：前の馬が無ければ出したい速さ
       if (leadS - a.s > 4) wind=false;                                        // 風を受けるのは先頭集団だけ
       let lat = 0;
       // 仕掛けの手前から、後ろの馬は前の馬群の外へ持ち出す（騎手の進路取り）
@@ -390,6 +391,7 @@ class Race{
         const room = Math.min(a.d - 0.5, ...near.map(o=>a.d - o.d - 1.0));      // 横の余裕（1.0m＝馬どうしの横の間）
         if (room > 0.02) lat = -Math.min(early ? K.tuckLat : 0.35, room*2);  // 余裕の分だけ斜めに内へ（v0.4）
       }
+      if (a.s >= a.spurtAt && b && bd < 3 && wantFree > b.v + 0.3) a.stuck += DT;   // 記録：仕掛けた後、前の馬に詰まって速さを出せなかった時間（ふつうの追走は数えない・Muse reply17）
       // 速さの更新
       const accNow = a.s < 150 ? a.startAcc : (a.s>=a.spurtAt ? a.acc : 0.35);
       const brake = (b && bd<3) ? 3.0 : 0.9;                                  // 前が詰まった時は強く手綱を引く
@@ -708,7 +710,7 @@ const FEAT = [
   { k:"late",    label:"出遅れ",                       unit:"",     better:-1, f:x=>x>=0.5?"あり":"なし", rate:true },
   { k:"c1",      label:"最初のコーナーの順位",          unit:"番手", better:0,  f:x=>x.toFixed(1) },
   { k:"c4",      label:"4コーナーを出た時の順位",        unit:"番手", better:-1, f:x=>x.toFixed(1) },
-  { k:"blocked", label:"前の馬に抑えられ外にも出られなかった時間", unit:"秒",   better:-1, f:x=>x.toFixed(1) },
+  { k:"stuck",   label:"仕掛けた後、前の馬に詰まった時間", unit:"秒", better:-1, f:x=>x.toFixed(1) },
   { k:"extra",   label:"外を回って余計に走った距離",      unit:"m",    better:-1, f:x=>x.toFixed(1) },
   { k:"saved",   label:"風よけで減らずに済んだ体力",      unit:"%",    better:+1, f:x=>x.toFixed(1) },
   { k:"wind",    label:"先頭集団で風を受けて使った体力",  unit:"%",    better:-1, f:x=>x.toFixed(1) },
@@ -717,7 +719,7 @@ const FEAT = [
   { k:"vmax",    label:"最高速",                        unit:"km/h", better:+1, f:x=>x.toFixed(1) },
 ];
 function recOf(a, race){
-  return { late:a.late?1:0, c1:typeof a.c1==="number"?a.c1:race.H.length, c4:typeof a.c4==="number"?a.c4:race.H.length, blocked:a.blocked, extra:a.extra,
+  return { late:a.late?1:0, c1:typeof a.c1==="number"?a.c1:race.H.length, c4:typeof a.c4==="number"?a.c4:race.H.length, stuck:a.stuck, extra:a.extra,
     saved:100*a.saved/a.E0, wind:100*a.windCost/a.E0, Espurt:100*(a.Espurt ?? Math.max(0,a.E)/a.E0), last3f:a.fin-a.t3, vmax:a.vmax*3.6, paceZ:race.paceZ };
 }
 const horsesSig = ()=> st.course + JSON.stringify(horses.map(h=>[h.name,h.spd,h.pow,h.sta,h.pref,h.spurt,h.kin,h.yaruki,h.kenami]));
