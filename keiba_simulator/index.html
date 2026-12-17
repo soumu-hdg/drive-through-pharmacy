@@ -90,6 +90,22 @@
   #imp .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
   #imp select{background:var(--bg);color:inherit;border:1px solid var(--line);min-height:44px;max-width:100%}
   .how{border-left:3px solid var(--hi);padding:6px 10px;background:#20272b;margin:8px 0}
+  .hn{cursor:pointer;text-decoration:underline dotted #6d7c75;text-underline-offset:3px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left}
+  #hsheet{position:fixed;inset:0;background:rgba(5,8,6,.55);display:none;z-index:50}
+  #hsheet .box{position:absolute;right:0;top:0;bottom:0;width:min(600px,100%);background:var(--panel);border-left:1px solid var(--line);overflow:auto;-webkit-overflow-scrolling:touch;
+    padding:calc(10px + var(--sat)) 16px calc(20px + var(--sab));box-sizing:border-box}
+  #hsheet .hd{display:flex;align-items:center;gap:10px;position:sticky;top:calc(-10px - var(--sat));background:var(--panel);padding:6px 0;border-bottom:1px solid var(--line);z-index:1}
+  #hsheet .hd b{font-size:17px;flex:1;min-width:0}
+  #hsheet .sec{border-left:3px solid var(--ok);background:#20272b;padding:8px 10px;margin:10px 0}
+  #hsheet .sec.sim{border-left-color:var(--hi)}
+  #hsheet .sec h4{margin:0 0 6px;font-size:13px}
+  #hsheet .scroll{overflow-x:auto}
+  #hsheet table.list td,#hsheet table.list th{font-size:12.5px;padding:4px 5px}
+  #hsheet table.list td:first-child{white-space:normal;min-width:8.5em;line-height:1.45}
+  #hsheet ul{margin:4px 0;padding-left:1.2em;line-height:1.75}
+  #hsheet .good{color:var(--ok)} #hsheet .bad{color:var(--warn)}
+  #hsheet .lapl{font-variant-numeric:tabular-nums;font-size:12px;color:var(--sub);line-height:1.6;margin:3px 0}
+  #hsheet .lapl b{color:var(--ink);font-weight:500}
   /* スマホ縦 */
   @media (max-width: 860px) and (orientation: portrait){
     #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(240px,54%) minmax(0,1fr);grid-template-areas:"head" "stagecol" "side"}
@@ -119,7 +135,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.4（試作）</span></h1>
+    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.5（試作）</span></h1>
     <span class="meta"><span id="raceLabel"></span><span id="courseName">東京・芝1600m</span><span class="kari" title="コースの形は公表値からの近似です">仮</span> <span id="fakeNote">出走馬はすべて架空<span class="kari" title="データを使っていない架空の馬です">仮</span></span></span>
   </header>
   <div id="stagecol">
@@ -180,6 +196,8 @@
       <div class="panel" id="p-about">
         <div class="how"><b>スマホのホーム画面に置くには</b><br>
           <span class="note">iPhone：Safariで開き、下の共有ボタン → 「ホーム画面に追加」。<br>Android：Chromeの右上のメニュー → 「ホーム画面に追加」。</span></div>
+        <div class="how"><b>馬名を押すと、くわしく見られます</b><br>
+          <span class="note">出走馬・結果・予測の馬名（点線の下線）を押すと、その馬に入れたデータ（能力値の出し方・元にした走・近走・そのレースのハロンタイム）と、この試走で差がついた記録（位置取り・前の馬に抑えられた時間・外を回った距離・風よけ・残っていた体力・上がり）が出ます。200回走らせた後は、同じ馬の勝った回と負けた回の違いも出ます。記録は原因の証明ではなく、係数が仮なので読み方も仮説です。公開版のページには近走の数字は載せていません。</span></div>
         <h2>いま計算に使っている値</h2>
         <p class="note">効き目の強さ（係数）はすべて仮<span class="kari">仮</span>です。実際のレースにはまだ合わせていません。</p>
         <table class="ref"><tr><th>値</th><th>どこから</th><th>計算での効き方</th></tr><tr><td>スピード（0〜100）</td><td>出走馬のつまみ／読み込み</td><td>ふだんの速さと最高速</td></tr><tr><td>パワー（0〜100）</td><td>同上</td><td>加速・スタート・重い馬場・上り坂への強さ</td></tr><tr><td>スタミナ（0〜100）</td><td>同上</td><td>体力の量。残すほど最後に伸び、尽きると止まる</td></tr><tr><td>位置取りの好み → 脚質</td><td>同上</td><td>先頭からどれだけ離れて走るか（逃げ・先行・差し・追込）、前に行く争い、外へ持ち出す動き</td></tr><tr><td>仕掛け位置（％）</td><td>同上</td><td>全体の何割を走った所でスパートするか</td></tr><tr><td>性別と斤量</td><td>牡57kg・牝55kg</td><td>斤量1kgで約0.1％遅くなる（性別は斤量だけに効く）</td></tr><tr><td>やる気・毛並み（主観）</td><td>出走馬のつまみ（初期値0）</td><td>±0.4％まで。小さく効かせている</td></tr><tr><td>馬番 → 枠・ゲート</td><td>頭数から自動</td><td>ゲートの内外の位置と、枠の色</td></tr><tr><td>馬場（良〜不良）</td><td>条件タブ</td><td>速さと体力の減り。パワーが高いほど影響が小さい</td></tr><tr><td>天候</td><td>条件タブ</td><td>雨で少し遅く、体力が減りやすい</td></tr><tr><td>コース</td><td>東京 芝1600m／中山 芝2500m（内回り）の近似</td><td>コーナーの半径（小回りほど遅い）・外を回る距離・上り坂と下り坂・距離に応じた道中の流れ</td></tr><tr><td>展開</td><td>計算の中で決まる</td><td>流れの速さ（前に行きたい馬の数＋日ごとのばらつき）、後ろにつくと風よけで体力が減りにくい、前が詰まると減速</td></tr><tr><td>ばらつき</td><td>計算の中で決まる</td><td>当日の調子、出遅れ（約5％の馬）</td></tr></table>
@@ -198,6 +216,7 @@
     </div>
   </div>
 </div>
+<div id="hsheet"><div class="box" id="hbox"></div></div>
 <script>
 
 "use strict";
@@ -303,7 +322,8 @@ class Race{
     this.laps = []; this.finished = [];
     const g = GOING[cond.going], [wv, wd] = WEATHER[cond.weather];
     const fronts = horses.filter(h=>h.pref<30).length;
-    this.pace = (17.1 + 0.06*Math.min(fronts,4) + gauss(this.r)*K.paceSd)*COURSE.paceScale;   // 道中の流れ（日によって速い・遅いがある）   // 道中の流れ（前に行きたい馬が多いほど速い）
+    const pz = gauss(this.r); this.paceZ = pz;   // 流れのばらつき（記録用に残す・乱数の順は変えない）
+    this.pace = (17.1 + 0.06*Math.min(fronts,4) + pz*K.paceSd)*COURSE.paceScale;   // 道中の流れ（日によって速い・遅いがある）   // 道中の流れ（前に行きたい馬が多いほど速い）
     this.H = horses.map((h,i)=>{
       const goingF = 1 - (1-g)*(1.3 - 0.6*h.pow/100);
       const form = 1 + gauss(this.r)*0.009;                             // 当日の調子（ばらつき）
@@ -316,8 +336,10 @@ class Race{
         acc:0.45 + 0.005*h.pow, startAcc: 6.0 + 0.02*h.pow,
         drainMul:(1 + (1-g)*3)*wd, delay, late: delay>0.5,
         spurtAt: COURSE.total*h.spurt/100, wantGap: h.pref/100*K.gap,
-        fin:null, t3:null, c3:null, c4:null, blocked:0 };
+        fin:null, t3:null, c1:null, c3:null, c4:null, blocked:0,
+        extra:0, saved:0, windCost:0, draftT:0, Espurt:null, vmax:0, Efin:null };   // 記録（理由の分析用・計算には使わない）
     });
+    for (const a of this.H) a.E0 = a.E;
     this.nextLap = COURSE.lapStart; this.lapT = 0; this.lead = this.H[0]; this.overlaps = 0;
   }
   step(){
@@ -376,13 +398,19 @@ class Race{
       // 体力
       const drain = 0.0118*Math.pow(a.v/17.2,4)*a.drainMul*(gr>0?1+0.24*gr:gr<0?1-0.04*Math.min(3,-gr):1)*(draft?K.draft:1)*(wind?K.wind:1)*C.drainScale;
       a.E -= drain*DT;
+      if (draft){ a.saved += drain*(1/K.draft - 1)*DT; a.draftT += DT; }        // 記録：風よけで減らずに済んだ体力
+      if (wind) a.windCost += drain*(1 - 1/K.wind)*DT;                           // 記録：風を受けて余計に使った体力
+      if (arc && a.d > 0.6) a.extra += a.v*DT*(a.d-0.6)/(arc.R+a.d);           // 記録：内ラチ沿いより外を回って余計に走った距離
+      if (a.v > a.vmax) a.vmax = a.v;
       // 進む（コーナーでは外ほど内ラチ換算で進みが減る）
       const adv = arc ? a.v*DT*arc.R/(arc.R+a.d) : a.v*DT;
       const s0 = a.s; a.s += adv;
       if (a.t3===null && a.s>=C.total-600) a.t3 = t - (a.s-(C.total-600))/a.v;
+      if (s0<C.firstCorner && a.s>=C.firstCorner) a.c1 = true;
+      if (a.Espurt===null && s0<a.spurtAt && a.s>=a.spurtAt) a.Espurt = a.E/a.E0;
       if (s0<C.corner3 && a.s>=C.corner3) a.c3 = true;
       if (s0<C.corner4 && a.s>=C.corner4) a.c4 = true;
-      if (a.s >= C.total){ a.fin = t - (a.s-C.total)/Math.max(a.v,1); this.finished.push(a); }
+      if (a.s >= C.total){ a.fin = t - (a.s-C.total)/Math.max(a.v,1); a.Efin = Math.max(0,a.E)/a.E0; this.finished.push(a); }
     }
     // 重なりの解消（馬は横 0.9m・縦 2.0m より近づけない）
     const run = H.filter(a=>a.fin===null && t>=a.delay);
@@ -395,7 +423,7 @@ class Race{
       else { const [fr,tr]= a.s>o.s?[a,o]:[o,a]; tr.s = fr.s-2.05; tr.v=Math.min(tr.v, fr.v); }
     }
     // 通過順（3・4コーナー）
-    for (const key of ["c3","c4"]){
+    for (const key of ["c1","c3","c4"]){
       for (const a of H) if (a[key]===true){ a[key] = 1 + H.filter(o=>o!==a && typeof o[key]==="number").length + H.filter(o=>o!==a && o[key]===true && o.s>a.s).length; }
     }
     // ハロン（先頭の通過）
@@ -434,7 +462,7 @@ $("speedBtn").onclick=()=>{ st.speed = st.speed===1?2:st.speed===2?4:1; $("speed
 $("viewBtn").onclick=()=>{ st.view = st.view==="追う"?"全体":"追う"; $("viewBtn").textContent = st.view==="追う"?"全体図":"追う"; st.cam=null; draw(); };
 seg("power", ["オフ","オン"], "power");
 seg("slowmo", ["オン","オフ"], "slowmo");
-$("reroll").onclick=()=>{ $("raceLabel").textContent=""; $("fakeNote").style.display=""; st.seed = (st.seed*1103515245+12345)>>>0; horses = makeHorses(st.field, st.seed); buildCards(); resetRace(); };
+$("reroll").onclick=()=>{ st.histKey=null; $("raceLabel").textContent=""; $("fakeNote").style.display=""; st.seed = (st.seed*1103515245+12345)>>>0; horses = makeHorses(st.field, st.seed); buildCards(); resetRace(); };
 
 // タブ
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.p));
@@ -447,7 +475,7 @@ function buildCards(){
   const sl=(h,k,label,min,max,adv)=>`<label class="sl"><span>${label}</span><input type=range min=${min} max=${max} value=${h[k]} data-no=${h.no} data-k=${k}><output id=o${h.no}${k}>${h[k]}</output></label>`;
   box.innerHTML = horses.map(h=>{ const [bg,fg]=WAKU[h.waku];
     return `<div class="card" id="c${h.no}" style="border-left-color:${bg==="#f4f4f0"?"#bbb":bg}">
-      <div class="top"><span class=waku style="background:${bg};color:${fg}">${h.no}</span><span class=name>${h.name}</span>${h.unsure?'<span class=tag title="仮置きの疑い・能力は50" style="color:var(--warn)">?</span>':''}
+      <div class="top"><span class=waku style="background:${bg};color:${fg}">${h.no}</span><span class=name><button class=hn data-hno=${h.no}>${h.name}</button></span>${h.unsure?'<span class=tag title="仮置きの疑い・能力は50" style="color:var(--warn)">?</span>':''}
         <select data-no=${h.no} data-k=sex><option${h.sex==="牡"?" selected":""}>牡</option><option${h.sex==="牝"?" selected":""}>牝</option></select>
         <span class=tag id=kin${h.no}>${h.kin}kg</span><span class=tag id=sty${h.no}>${styleOf(h.pref)}</span></div>
       ${sl(h,"spd","スピード",0,100)}${sl(h,"pow","パワー",0,100)}${sl(h,"sta","スタミナ",0,100)}${sl(h,"pref","位置取り",0,100)}
@@ -610,7 +638,7 @@ function showLaps(race){
 function resultRows(race, top){
   const fin=race.finished, w=fin[0].fin;
   return fin.slice(0, top||fin.length).map((a,i)=>{ const [bg,fg]=WAKU[a.h.waku];
-    return {i, a, html:`<td class=pos>${i+1}</td><td><span class=waku style="background:${bg};color:${fg}">${a.h.no}</span></td><td>${a.h.name}${a.late?' <span style="color:var(--warn)">出遅れ</span>':''}</td><td>${fmt(a.fin)}</td><td>${i?marginT(a.fin-fin[i-1].fin):""}</td>`}; });
+    return {i, a, html:`<td class=pos>${i+1}</td><td><span class=waku style="background:${bg};color:${fg}">${a.h.no}</span></td><td><button class=hn data-hno=${a.h.no}>${a.h.name}</button>${a.late?' <span style="color:var(--warn)">出遅れ</span>':''}</td><td>${fmt(a.fin)}</td><td>${i?marginT(a.fin-fin[i-1].fin):""}</td>`}; });
 }
 function showResult(race){
   const fin=race.finished;
@@ -623,7 +651,7 @@ function showResult(race){
 }
 function flash(text, ms){ $("bigText").textContent=text; $("overlay").style.display="flex"; clearTimeout(flash.t); flash.t=setTimeout(()=>{ $("overlay").style.display="none"; }, ms); }
 
-function resetRace(){ st.race=null; st.playing=false; st.phase="ready"; st.gateT=0; st.cam=null; $("pause").disabled=true; $("start").textContent="スタート"; $("finishCard").style.display="none"; showLaps(null); draw(); }
+function resetRace(){ st.many=null; st.race=null; st.playing=false; st.phase="ready"; st.gateT=0; st.cam=null; $("pause").disabled=true; $("start").textContent="スタート"; $("finishCard").style.display="none"; showLaps(null); draw(); }
 function startRace(){
   st.race = new Race(horses, {going:st.going, weather:st.weather}, (Math.random()*1e9)|0);
   st.playing=true; st.acc=0; st.last=performance.now(); st.phase="gate"; st.gateT=0; st.finishShown=false; st.cam=null;
@@ -656,22 +684,163 @@ function loop(now){
 
 // 200回（画面が固まらないよう、少しずつ計算する）
 $("many").onclick=()=>{
-  const N=200, n=horses.length, win=new Array(n).fill(0), top3=new Array(n).fill(0), sumPos=new Array(n).fill(0);
+  const N=200, n=horses.length, win=new Array(n).fill(0), top3=new Array(n).fill(0), sumPos=new Array(n).fill(0), recs=horses.map(()=>[]);
   const t0=performance.now(); let k=0; $("many").disabled=true;
   const chunk=()=>{
     const end=Math.min(N,k+10);
     for (;k<end;k++){ const r=new Race(horses,{going:st.going,weather:st.weather},(st.seed*7919+k*104729)>>>0).runToEnd();
-      r.finished.forEach((a,i)=>{ if(i===0) win[a.i]++; if(i<3) top3[a.i]++; sumPos[a.i]+=i+1; }); }
+      r.finished.forEach((a,i)=>{ if(i===0) win[a.i]++; if(i<3) top3[a.i]++; sumPos[a.i]+=i+1; recs[a.i].push({...recOf(a, r), pos:i+1}); }); }
     $("manynote").textContent=`計算中 ${k}/${N}`;
     if (k<N) return setTimeout(chunk,0);
     const ms=performance.now()-t0;
+    st.many = { N, recs, going:st.going, weather:st.weather, sig:horsesSig() };
     const rows=horses.map((h,i)=>({h, w:win[i]/N, p:top3[i]/N, m:sumPos[i]/N})).sort((a,b)=>b.w-a.w||b.p-a.p);
     $("prob").innerHTML=`<tr><th>番</th><th>馬名</th><th>勝つ割合</th><th>3着以内</th><th>平均</th></tr>`+
-      rows.map(r=>{ const [bg,fg]=WAKU[r.h.waku]; return `<tr><td><span class=waku style="background:${bg};color:${fg}">${r.h.no}</span></td><td>${r.h.name}</td><td><span class=bar style="width:${Math.round(r.w*70)}px"></span> ${(r.w*100).toFixed(0)}%</td><td><span class="bar p" style="width:${Math.round(r.p*35)}px"></span> ${(r.p*100).toFixed(0)}%</td><td>${r.m.toFixed(1)}</td></tr>`; }).join("");
-    $("manynote").textContent=`${st.going}・${st.weather}で${N}回（${(ms/1000).toFixed(1)}秒）`; $("many").disabled=false;
+      rows.map(r=>{ const [bg,fg]=WAKU[r.h.waku]; return `<tr><td><span class=waku style="background:${bg};color:${fg}">${r.h.no}</span></td><td><button class=hn data-hno=${r.h.no}>${r.h.name}</button></td><td><span class=bar style="width:${Math.round(r.w*70)}px"></span> ${(r.w*100).toFixed(0)}%</td><td><span class="bar p" style="width:${Math.round(r.p*35)}px"></span> ${(r.p*100).toFixed(0)}%</td><td>${r.m.toFixed(1)}</td></tr>`; }).join("");
+    $("manynote").textContent=`${st.going}・${st.weather}で${N}回（${(ms/1000).toFixed(1)}秒）。馬名を押すと、その馬が勝った回と負けた回の記録の違いが見られます`; $("many").disabled=false;
   };
   chunk();
 };
+
+// ================= 馬の詳しい画面（つけたデータ・この試走の記録・200回の比べ） =================
+// 記録は「この試走で差がついた記録」。結果と同時に起きた事の記録で、原因の証明ではない（Muse reply16）。
+const FEAT = [
+  { k:"late",    label:"出遅れ",                       unit:"",     better:-1, f:x=>x>=0.5?"あり":"なし", rate:true },
+  { k:"c1",      label:"最初のコーナーの順位",          unit:"番手", better:0,  f:x=>x.toFixed(1) },
+  { k:"c4",      label:"4コーナーを出た時の順位",        unit:"番手", better:-1, f:x=>x.toFixed(1) },
+  { k:"blocked", label:"前の馬に抑えられ外にも出られなかった時間", unit:"秒",   better:-1, f:x=>x.toFixed(1) },
+  { k:"extra",   label:"外を回って余計に走った距離",      unit:"m",    better:-1, f:x=>x.toFixed(1) },
+  { k:"saved",   label:"風よけで減らずに済んだ体力",      unit:"%",    better:+1, f:x=>x.toFixed(1) },
+  { k:"wind",    label:"先頭集団で風を受けて使った体力",  unit:"%",    better:-1, f:x=>x.toFixed(1) },
+  { k:"Espurt",  label:"仕掛けた時に残っていた体力",      unit:"%",    better:+1, f:x=>x.toFixed(0) },
+  { k:"last3f",  label:"上がり3ハロン",                 unit:"秒",   better:-1, f:x=>x.toFixed(1) },
+  { k:"vmax",    label:"最高速",                        unit:"km/h", better:+1, f:x=>x.toFixed(1) },
+];
+function recOf(a, race){
+  return { late:a.late?1:0, c1:typeof a.c1==="number"?a.c1:race.H.length, c4:typeof a.c4==="number"?a.c4:race.H.length, blocked:a.blocked, extra:a.extra,
+    saved:100*a.saved/a.E0, wind:100*a.windCost/a.E0, Espurt:100*(a.Espurt ?? Math.max(0,a.E)/a.E0), last3f:a.fin-a.t3, vmax:a.vmax*3.6, paceZ:race.paceZ };
+}
+const horsesSig = ()=> st.course + JSON.stringify(horses.map(h=>[h.name,h.spd,h.pow,h.sta,h.pref,h.spurt,h.kin,h.yaruki,h.kenami]));
+const paceWord = z => z>0.5 ? "速い" : z<-0.5 ? "遅い" : "ふつう";
+const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mean = xs => xs.reduce((a,b)=>a+b,0)/Math.max(1,xs.length);
+const sdv = xs => { const m=mean(xs); return Math.sqrt(mean(xs.map(x=>(x-m)*(x-m)))); };
+
+function histOf(h){ const H = st.histKey && HIST[st.histKey]; return H && H.horses && H.horses[h.name] ? { all:H, me:H.horses[h.name] } : null; }
+
+function secData(h){
+  const hs = histOf(h), s = h.src || null, P = s && s.params || {};
+  const PK = { spd:"スピード", pow:"パワー", sta:"スタミナ", pref:"位置取り" };
+  let howTo, rows = "";
+  if (hs){
+    howTo = `${esc(hs.me.params_note||"")}。近走の結果から機械的に出した値で、確信度は低いです。`;
+    for (const k of ["spd","pow","sta","pref"]){
+      const orig = P[k], cur = h[k];
+      const from = orig==null ? `<span class=bad>${esc(hs.me.empty[k]||"データ無し")}</span>` : `${esc(hs.all.method[k])}`;
+      const n = hs.me.conf[k] ? `元にした走：${esc(hs.me.conf[k])}` : "";
+      rows += `<tr><td>${PK[k]}</td><td>${cur}${orig!=null && orig!==cur ? `<br><span class=note>画面で変更（元は${orig}）</span>`:""}${k==="pref"?`<br><span class=note>${styleOf(cur)}</span>`:""}</td><td>${from}${n?`<br><span class=note>${n}</span>`:""}</td></tr>`;
+    }
+  } else if (s){
+    howTo = s.params ? "読み込んだファイルに書かれた値です。" : s.hollow ? "採点が仮置きらしいため「分からない」（50）として扱っています。" : s.conv ? "読み込んだファイルの130点の採点から変換した値です（対応は仮）。" : "読み込んだファイルに能力の値が無いため 50 で走らせています。";
+    const b = s.basis || {};
+    for (const k of ["spd","pow","sta","pref"]) rows += `<tr><td>${PK[k]}</td><td>${h[k]}${k==="pref"?`<br><span class=note>${styleOf(h[k])}</span>`:""}</td><td>${esc(b[k] || b.params || (P[k]!=null?"ファイルの値":k==="pref"&&s.style?`脚質「${esc(s.style)}」から`:"—"))}</td></tr>`;
+  } else {
+    howTo = "架空の馬です。能力値は乱数で作った値で、戦績のデータはありません。";
+    for (const k of ["spd","pow","sta","pref"]) rows += `<tr><td>${PK[k]}</td><td>${h[k]}${k==="pref"?`<br><span class=note>${styleOf(h[k])}</span>`:""}</td><td>乱数（架空）</td></tr>`;
+  }
+  rows += `<tr><td>仕掛け</td><td>${h.spurt}%</td><td>${P.spurt!=null?"ファイルの値":"データが無いので全馬共通の仮の値（68%）。画面のつまみで変えられます"}</td></tr>`;
+  rows += `<tr><td>斤量</td><td>${h.kin}kg</td><td>${s && s.params!==undefined || hs ? "登録の斤量" : "性別から（牡57・牝55）"}</td></tr>`;
+  rows += `<tr><td>やる気・毛並み</td><td>${h.yaruki} / ${h.kenami}</td><td>主観の調整（初期値0・効きは±0.4%まで）</td></tr>`;
+  let out = `<div class=sec><h4>計算に使っている値<span class=kari>仮</span></h4><p class=note>${howTo}</p>
+    <div class=scroll><table class=list><tr><th>値</th><th>数値</th><th>出し方</th></tr>${rows}</table></div></div>`;
+  if (hs){
+    const me = hs.me, L = hs.all.laps || {}, UF = { spd:"ス", sta:"スタ", pow:"パ", pref:"位置" };
+    if (me.recent && me.recent.length){
+      out += `<div class=sec><h4>近走（新しい順）</h4><div class=scroll><table class=list><tr><th>日付</th><th>レース</th><th>距離・馬場</th><th>着/頭</th><th>着差</th><th>タイム</th><th>通過</th><th>上り3F</th><th>騎手・斤量</th><th>使った値</th></tr>` +
+        me.recent.map(r=>`<tr><td>${esc((r.date||"").slice(2))}</td><td>${esc(r.venue)} ${esc(r.race_name)}<span class=note> ${esc(r.grade||"")}</span></td><td>${esc(r.surface||"")}${r.distance||""} ${esc(r.going||"")}</td><td>${r.finish??"—"}/${r.field_size??"—"}</td><td>${esc(r.margin??"—")}</td><td>${esc(r.time??"—")}</td><td>${esc(r.passing??"—")}</td><td>${r.last3f??"—"}${r.last3f_rank?`<span class=note>（${r.last3f_rank}位）</span>`:""}</td><td>${esc(r.jockey||"—")} ${r.burden??""}</td><td>${(r.used_for||[]).map(k=>UF[k]).join("・")||"—"}${r.perf!=null?`<br><span class=note>出来 ${r.perf.toFixed(2)}</span>`:""}</td></tr>`).join("") +
+        `</table></div><p class=note>「使った値」＝その走を どの能力値の計算に入れたか（ス＝スピード・スタ＝スタミナ・パ＝パワー・位置＝位置取り）。「出来」＝格の重み×着差（2秒負けで0）。</p>`;
+      const lp = me.recent.map(r=>L[r.date+"|"+r.venue]).filter(Boolean);
+      out += lp.length ? `<h4 style="margin-top:8px">そのレースのハロンタイム（JRA公式・先頭の200mごと）</h4>` + lp.map(x=>`<p class=lapl><b>${esc(x.name)}</b>（${x.distance}m）<br>${x.laps.map(v=>v.toFixed(1)).join("-")}<br>上り4F ${x.up4}・3F ${x.up3}　<a href="${esc(x.url)}" target=_blank rel=noopener style="color:var(--sub)">成績ページ</a></p>`).join("") +
+        `<p class=note>ハロンタイムはレースの先頭の時計で、この馬自身の時計ではありません。G1以外のレースはまだ取っていません。</p>` : `<p class=note>近走に、ハロンタイムを取ってあるレース（JRA公式のG1）がありません。</p>`;
+      out += `</div>`;
+    } else {
+      const links = Object.values(L).filter(x=>x.url);
+      out += `<div class=sec><h4>近走</h4><p class=note>公開版のページには、近走の着順・タイム・ハロンタイムの数字を載せていません（手元の版で見られます）。${links.length?"出典：":""}${links.map(x=>`<a href="${esc(x.url)}" target=_blank rel=noopener style="color:var(--sub)">${esc(x.name)}</a>`).join("・")}</p></div>`;
+    }
+    const notes = [me.nakayama_turf && me.recent && me.recent.length ? `中山の芝：${esc(me.nakayama_turf)}（1着-2着-3着-着外）` : "", me.over2200 && me.recent && me.recent.length ? `2200m以上：${esc(me.over2200)}` : "",
+      me.status_note ? esc(me.status_note) : "", me.no_note ? `馬番：${esc(me.no_note)}` : "", me.jockey_note ? `騎手：${esc(me.jockey_note)}` : "", me.scratched_note ? esc(me.scratched_note) : ""].filter(Boolean);
+    if (notes.length) out += `<div class=sec><h4>そのほか</h4><ul class=note>${notes.map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
+    if (me.sources && me.sources.length) out += `<div class=sec><h4>出典の種類</h4><ul class=note>${me.sources.filter((x,i,a)=>a.findIndex(y=>y.kind===x.kind&&y.used_for===x.used_for)===i).map(x=>`<li>${esc(x.kind)}${x.used_for?`：${esc(x.used_for)}`:""}${x.fetched?`（${esc(x.fetched)} 取得）`:""}</li>`).join("")}</ul></div>`;
+  }
+  return out;
+}
+
+// 1回の試走：この馬の記録を、同じレースの全頭の中で比べる
+function secRace(h){
+  const race = st.race; if (!race || !race.done) return "";
+  const a = race.H.find(x=>x.h===h); if (!a || a.fin==null) return "";
+  const pos = race.finished.indexOf(a)+1, n = race.H.length;
+  const R = race.finished.map(x=>recOf(x, race)), me = recOf(a, race);
+  const rk = f => { if (f.better===0) return null; const v=me[f.k]; return 1 + R.filter(o=>f.better>0 ? o[f.k]>v+1e-9 : o[f.k]<v-1e-9).length; };
+  const items = FEAT.map(f=>({ f, v:me[f.k], r:rk(f) }));
+  const judged = items.filter(x=>x.r!=null && !(x.f.k==="late"));
+  const good = judged.filter(x=>x.r<=Math.max(2,Math.ceil(n*0.25))).sort((p,q)=>p.r-q.r).slice(0,3);
+  const bad = judged.filter(x=>x.r>=Math.floor(n*0.67)+1).sort((p,q)=>q.r-p.r).slice(0,1);
+  const cmp = pos===1 ? race.finished[1] : race.finished[0];
+  const cr = cmp ? recOf(cmp, race) : null;
+  const line = x => `${x.f.label} ${x.f.f(x.v)}${x.f.unit}（${n}頭中 ${x.r}位）`;
+  return `<div class="sec sim"><h4>この試走の記録（${pos}着・${fmt(a.fin)}）</h4>
+    <p class=note>結果と同時に起きた事の記録です。原因を証明するものではなく、係数も仮なので、読み方も仮説です。</p>
+    <ul>${good.length?`<li class=good>差がついた記録：${good.map(line).join("、")}</li>`:""}
+    ${bad.length?`<li class=bad>不利だった記録：${bad.map(line).join("、")}</li>`:""}
+    ${me.late?`<li class=bad>出遅れました</li>`:""}
+    <li>展開の条件：この回の流れは「${paceWord(race.paceZ)}」でした（全馬に共通の条件で、この馬の強さとは別です）</li></ul>
+    <div class=scroll><table class=list><tr><th>記録</th><th>この馬</th><th>${pos===1?"2着の馬":"1着の馬"}（参考）</th><th>全頭の中央</th></tr>${FEAT.map(f=>{ const vs=R.map(o=>o[f.k]).sort((p,q)=>p-q), med=vs[Math.floor(vs.length/2)];
+      return `<tr><td>${f.label}</td><td>${f.f(me[f.k])}${f.unit}</td><td>${cr?f.f(cr[f.k])+f.unit:"—"}</td><td>${f.k==="late"?`${R.filter(o=>o.late).length}頭`:f.f(med)+f.unit}</td></tr>`; }).join("")}</table></div>
+    <p class=note>他の馬との比べは能力値の差も混ざるので参考です。理由を見るときは、下の「200回の比べ」（同じ馬の勝った回と負けた回）を主にしてください。</p></div>`;
+}
+
+// 200回：同じ馬の勝った回と負けた回を比べる（回数が少なければ出さない）
+function secMany(h){
+  const M = st.many; if (!M) return `<div class="sec sim"><h4>200回の比べ</h4><p class=note>「予測」タブで「同じ条件で200回走らせる」を押すと、この馬が勝った回と負けた回の記録の違いがここに出ます。</p></div>`;
+  const rs = M.recs[h.no-1] || [];
+  const wins = rs.filter(r=>r.pos===1), top3 = rs.filter(r=>r.pos<=3), MIN = 10;
+  let A, B, what;
+  if (wins.length>=MIN && rs.length-wins.length>=MIN){ A=wins; B=rs.filter(r=>r.pos>1); what=["勝った回","負けた回"]; }
+  else if (top3.length>=MIN && rs.length-top3.length>=MIN){ A=top3; B=rs.filter(r=>r.pos>3); what=["3着以内の回","4着以下の回"]; }
+  const head = `<div class="sec sim"><h4>200回の比べ（${M.N}回中 1着 ${wins.length}回・3着以内 ${top3.length}回）</h4>` +
+    (M.sig!==horsesSig() ? `<p class=bad>200回を走らせた後で値やコースを変えました。下は変える前の記録です。</p>` : "");
+  if (!A) return head + `<p class=note>${wins.length<MIN?"勝った回":"負けた回"}が${MIN}回に届かないため、比べを出しません（数回の記録で理由を語ると、偶然を理由と取り違えます）。</p></div>`;
+  const rows = FEAT.map(f=>{ const a=A.map(r=>r[f.k]), b=B.map(r=>r[f.k]); const sd=Math.sqrt((sdv(a)**2+sdv(b)**2)/2)||1e-9;
+    return { f, ma:mean(a), mb:mean(b), e:(mean(a)-mean(b))/sd }; });
+  const judged = rows.filter(x=>x.f.better!==0);
+  const good = judged.filter(x=>x.e*x.f.better>=0.3).sort((p,q)=>Math.abs(q.e)-Math.abs(p.e)).slice(0,2);
+  const bad = judged.filter(x=>x.e*x.f.better<=-0.2).sort((p,q)=>Math.abs(q.e)-Math.abs(p.e))[0];
+  const flat = judged.filter(x=>Math.abs(x.e)<0.1)[0];
+  const v = (x,m)=> x.f.rate ? `${Math.round(m*100)}%` : x.f.f(m)+x.f.unit;
+  const size = e => Math.abs(e)>=0.6?"大":Math.abs(e)>=0.3?"中":"小";
+  const fast = rr => Math.round(100*rr.filter(r=>r.paceZ>0.5).length/rr.length), slow = rr => Math.round(100*rr.filter(r=>r.paceZ<-0.5).length/rr.length);
+  return head + `<p class=note>同じ馬どうしで、${what[0]}（${A.length}回）と${what[1]}（${B.length}回）の記録を比べています。モデルの中で一緒に起きていた事で、原因の証明ではありません。</p><ul>
+    ${good.map(x=>`<li class=good>${what[0]}は「${x.f.label}」が ${v(x,x.ma)}（${what[1]}は ${v(x,x.mb)}）</li>`).join("") || `<li>${what[0]}と${what[1]}で大きな違いのある記録はありませんでした（勝ち負けは当日の調子などのばらつきが大きい）</li>`}
+    ${bad ? `<li class=bad>${what[0]}でも不利だった記録：「${bad.f.label}」${v(bad,bad.ma)}（${what[1]}は ${v(bad,bad.mb)}）</li>` : flat ? `<li>差がほとんど無かった記録：「${flat.f.label}」（${v(flat,flat.ma)} と ${v(flat,flat.mb)}）</li>` : ""}
+    <li>展開の条件（この馬の強さとは別）：流れが速い回の割合 ${what[0]} ${fast(A)}%・${what[1]} ${fast(B)}%／遅い回 ${slow(A)}%・${slow(B)}%</li></ul>
+    <div class=scroll><table class=list><tr><th>記録</th><th>${what[0]}</th><th>${what[1]}</th><th>差の大きさ</th></tr>${rows.map(x=>`<tr><td>${x.f.label}</td><td>${v(x,x.ma)}</td><td>${v(x,x.mb)}</td><td>${size(x.e)}</td></tr>`).join("")}</table></div>
+    <p class=note>差の大きさ＝平均の差をばらつきで割った目安（小 0.3未満・中・大 0.6以上）。係数が仮なので、ここに出る違いも仮説です。勝つ割合は予想ではありません。</p></div>`;
+}
+
+function openHorse(no){
+  const h = horses[no-1]; if (!h) return;
+  const [bg,fg] = WAKU[h.waku], s = h.src || {};
+  const sub = [s.age ? `${h.sex}${s.age}` : h.sex, `${h.kin}kg`, s.jockey ? esc(s.jockey) : (st.histKey ? "騎手未定" : ""), styleOf(h.pref)].filter(Boolean).join("・");
+  $("hbox").innerHTML = `<div class=hd><span class=waku style="background:${bg};color:${fg}">${h.label ?? h.no}</span><b>${esc(h.name)} <span class=note style="font-weight:400">${sub}</span></b><button class="btn sub" id="hclose">閉じる</button></div>` +
+    secRace(h) + secMany(h) + secData(h);
+  $("hsheet").style.display = "block"; $("hbox").scrollTop = 0;
+  $("hclose").onclick = closeHorse;
+}
+function closeHorse(){ $("hsheet").style.display = "none"; }
+$("hsheet").addEventListener("click", e=>{ if (e.target.id==="hsheet") closeHorse(); });
+document.addEventListener("keydown", e=>{ if (e.key==="Escape") closeHorse(); });
+document.addEventListener("click", e=>{ const b = e.target.closest && e.target.closest(".hn"); if (b){ e.preventDefault(); e.stopPropagation(); openHorse(+b.dataset.hno); } }, true);
 
 // ================= データの読み込み（試作・形式は案 v0.1） =================
 const MAX130 = { trackBias:30, runningStyle:20, jockey:15, lapFit:10, training:10, gateAdvantage:10, distanceFit:10, recentForm:10, last3f:5, pedigree:5, surfaceFit:5 };
@@ -728,21 +897,25 @@ function horsesFromRace(r, treatHollow){
     return { no:i+1, label:x.no, waku: clamp(+x.waku||wk[i],1,8), name:String(x.name||("馬"+x.no)).slice(0,12), sex,
       spd:clamp(Math.round(p.spd),0,100), pow:clamp(Math.round(p.pow),0,100), sta:clamp(Math.round(p.sta),0,100),
       pref:clamp(Math.round(pref),0,100), spurt:clamp(Math.round(p.spurt ?? 68),50,85),
-      kin: +x.burden || (sex==="牝"?55:57), yaruki:clamp(Math.round(p.yaruki||0),-2,2), kenami:0, unsure:hollow };
+      kin: +x.burden || (sex==="牝"?55:57), yaruki:clamp(Math.round(p.yaruki||0),-2,2), kenami:0, unsure:hollow,
+      src:{ age:x.age, sex:x.sex, jockey:x.jockey, style:x.style, params:x.params, scores130:x.scores130, basis:x.basis, hollow, conv:Object.keys(conv).length>0 } };
   });
   return { hs, warn, unsure };
 }
 let impRaces = [];
 // 収録したレース（tools/embed_builtin.py が data/ の JSON から書き込む。手で直さない）
-const BUILTIN = /*BUILTIN_START*/{"arima2026":{"format":"keiba-sim-input","version":"0.2","source":{"made_by":"Claude Code（Muse と方針を相談）","made_at":"2026-12-16T18:45+09:00","note":"第71回有馬記念の特別登録21頭（12/13発表）。近走は公開ページから。能力値は近走からの推定で全部仮。除外対象5頭は scratched。オッズ・結果は入れていない。","score_scale":"global"},"races":[{"date":"2026-12-27","venue":"中山","raceNo":11,"name":"有馬記念","surface":"芝","distance":2500,"rail":null,"going":null,"weather":null,"market":{"taken_at":null,"note":"人気・オッズはまだ無い"},"horses":[{"no":1,"name":"アクアヴァーナル","sex":"牝","age":5,"burden":56,"jockey":null,"style":"差し","params":{"spd":61,"sta":60,"pow":58,"pref":33},"scratched":true},{"no":2,"name":"アドマイヤテラ","sex":"牡","age":5,"burden":58,"jockey":"岩田康誠","style":"差し","params":{"spd":57,"sta":58,"pow":58,"pref":49}},{"no":3,"name":"ヴェルテンベルク","sex":"牡","age":6,"burden":58,"jockey":null,"style":"追込","params":{"spd":57,"sta":57,"pow":57,"pref":94}},{"no":4,"name":"エコロディノス","sex":"牡","age":4,"burden":58,"jockey":"田口貫太","style":"先行","params":{"spd":57,"sta":58,"pow":56,"pref":18}},{"no":5,"name":"キングスコール","sex":"牡","age":4,"burden":58,"jockey":null,"style":"差し","params":{"spd":55,"sta":57,"pow":54,"pref":57},"scratched":true},{"no":6,"name":"クロワデュノール","sex":"牡","age":4,"burden":58,"jockey":"C.デムーロ","style":"差し","params":{"spd":62,"sta":60,"pow":61,"pref":31}},{"no":7,"name":"コスモキュランダ","sex":"牡","age":5,"burden":58,"jockey":null,"style":"逃げ","params":{"spd":52,"sta":52,"pow":54,"pref":0}},{"no":8,"name":"ゴリアット","sex":"セ","age":6,"burden":58,"jockey":null,"style":"追込","params":{"spd":59,"sta":60,"pow":59,"pref":75}},{"no":9,"name":"ジュウリョクピエロ","sex":"牝","age":3,"burden":54,"jockey":"今村聖奈","style":"追込","params":{"spd":57,"sta":59,"pow":55,"pref":79}},{"no":10,"name":"シートゥサミット","sex":"牡","age":3,"burden":56,"jockey":null,"style":"逃げ","params":{"spd":58,"sta":58,"pow":57,"pref":6},"scratched":true},{"no":11,"name":"スティンガーグラス","sex":"牡","age":5,"burden":58,"jockey":"T.マーカンド","style":"追込","params":{"spd":51,"pow":51,"pref":94}},{"no":12,"name":"タガノデュード","sex":"牡","age":5,"burden":58,"jockey":null,"style":"追込","params":{"spd":57,"sta":56,"pow":56,"pref":86},"scratched":true},{"no":13,"name":"ダノンデサイル","sex":"牡","age":5,"burden":58,"jockey":null,"style":"差し","params":{"spd":62,"sta":60,"pow":60,"pref":59}},{"no":14,"name":"バステール","sex":"牡","age":3,"burden":56,"jockey":"川田将雅","style":"追込","params":{"spd":61,"sta":61,"pref":94}},{"no":15,"name":"ファミリータイム","sex":"牡","age":5,"burden":58,"jockey":"菅原明良","style":"差し","params":{"spd":55,"sta":56,"pow":51,"pref":47}},{"no":16,"name":"ヘデントール","sex":"牡","age":5,"burden":58,"jockey":null,"style":"差し","params":{"spd":59,"sta":60,"pow":57,"pref":64}},{"no":17,"name":"マイネルエンペラー","sex":"牡","age":6,"burden":58,"jockey":null,"style":"先行","params":{"spd":55,"sta":58,"pow":54,"pref":12},"scratched":true},{"no":18,"name":"マスカレードボール","sex":"牡","age":4,"burden":58,"jockey":null,"style":"差し","params":{"spd":57,"sta":56,"pref":55}},{"no":19,"name":"メイショウタバル","sex":"牡","age":5,"burden":58,"jockey":"武豊","style":"逃げ","params":{"spd":58,"sta":54,"pow":60,"pref":6}},{"no":20,"name":"レガレイラ","sex":"牝","age":5,"burden":56,"jockey":"岩田望来","style":"差し","params":{"spd":59,"sta":58,"pow":56,"pref":59}},{"no":21,"name":"ロブチェン","sex":"牡","age":3,"burden":56,"jockey":null,"style":"差し","params":{"spd":61,"sta":59,"pow":60,"pref":56}}]}]}}/*BUILTIN_END*/;
+const BUILTIN = /*BUILTIN_START*/{"arima2026":{"format":"keiba-sim-input","version":"0.2","source":{"made_by":"Claude Code（Muse と方針を相談）","made_at":"2026-12-17T13:18+09:00","note":"第71回有馬記念の特別登録21頭（12/13発表）。近走は公開ページから。能力値は近走からの推定で全部仮。除外対象5頭は scratched。オッズ・結果は入れていない。","score_scale":"global"},"races":[{"date":"2026-12-27","venue":"中山","raceNo":11,"name":"有馬記念","surface":"芝","distance":2500,"rail":null,"going":null,"weather":null,"market":{"taken_at":null,"note":"人気・オッズはまだ無い"},"horses":[{"no":1,"name":"アクアヴァーナル","sex":"牝","age":5,"burden":56,"jockey":null,"style":"差し","params":{"spd":61,"sta":60,"pow":58,"pref":33},"scratched":true},{"no":2,"name":"アドマイヤテラ","sex":"牡","age":5,"burden":58,"jockey":"岩田康誠","style":"差し","params":{"spd":57,"sta":58,"pow":58,"pref":49}},{"no":3,"name":"ヴェルテンベルク","sex":"牡","age":6,"burden":58,"jockey":null,"style":"追込","params":{"spd":57,"sta":57,"pow":57,"pref":94}},{"no":4,"name":"エコロディノス","sex":"牡","age":4,"burden":58,"jockey":"田口貫太","style":"先行","params":{"spd":57,"sta":58,"pow":56,"pref":18}},{"no":5,"name":"キングスコール","sex":"牡","age":4,"burden":58,"jockey":null,"style":"差し","params":{"spd":55,"sta":57,"pow":54,"pref":57},"scratched":true},{"no":6,"name":"クロワデュノール","sex":"牡","age":4,"burden":58,"jockey":"C.デムーロ","style":"差し","params":{"spd":62,"sta":60,"pow":61,"pref":31}},{"no":7,"name":"コスモキュランダ","sex":"牡","age":5,"burden":58,"jockey":null,"style":"逃げ","params":{"spd":52,"sta":52,"pow":54,"pref":0}},{"no":8,"name":"ゴリアット","sex":"セ","age":6,"burden":58,"jockey":null,"style":"追込","params":{"spd":59,"sta":60,"pow":59,"pref":75}},{"no":9,"name":"ジュウリョクピエロ","sex":"牝","age":3,"burden":54,"jockey":"今村聖奈","style":"追込","params":{"spd":57,"sta":59,"pow":55,"pref":79}},{"no":10,"name":"シートゥサミット","sex":"牡","age":3,"burden":56,"jockey":null,"style":"逃げ","params":{"spd":58,"sta":58,"pow":57,"pref":6},"scratched":true},{"no":11,"name":"スティンガーグラス","sex":"牡","age":5,"burden":58,"jockey":"T.マーカンド","style":"追込","params":{"spd":51,"pow":51,"pref":94}},{"no":12,"name":"タガノデュード","sex":"牡","age":5,"burden":58,"jockey":null,"style":"追込","params":{"spd":57,"sta":56,"pow":56,"pref":86},"scratched":true},{"no":13,"name":"ダノンデサイル","sex":"牡","age":5,"burden":58,"jockey":null,"style":"差し","params":{"spd":62,"sta":60,"pow":60,"pref":59}},{"no":14,"name":"バステール","sex":"牡","age":3,"burden":56,"jockey":"川田将雅","style":"追込","params":{"spd":61,"sta":61,"pref":94}},{"no":15,"name":"ファミリータイム","sex":"牡","age":5,"burden":58,"jockey":"菅原明良","style":"差し","params":{"spd":55,"sta":56,"pow":51,"pref":47}},{"no":16,"name":"ヘデントール","sex":"牡","age":5,"burden":58,"jockey":null,"style":"差し","params":{"spd":59,"sta":60,"pow":57,"pref":64}},{"no":17,"name":"マイネルエンペラー","sex":"牡","age":6,"burden":58,"jockey":null,"style":"先行","params":{"spd":55,"sta":58,"pow":54,"pref":12},"scratched":true},{"no":18,"name":"マスカレードボール","sex":"牡","age":4,"burden":58,"jockey":null,"style":"差し","params":{"spd":57,"sta":56,"pref":55}},{"no":19,"name":"メイショウタバル","sex":"牡","age":5,"burden":58,"jockey":"武豊","style":"逃げ","params":{"spd":58,"sta":54,"pow":60,"pref":6}},{"no":20,"name":"レガレイラ","sex":"牝","age":5,"burden":56,"jockey":"岩田望来","style":"差し","params":{"spd":59,"sta":58,"pow":56,"pref":59}},{"no":21,"name":"ロブチェン","sex":"牡","age":3,"burden":56,"jockey":null,"style":"差し","params":{"spd":61,"sta":59,"pow":60,"pref":56}}]}]}}/*BUILTIN_END*/;
+// 馬ごとの「つけたデータ」（tools/embed_builtin.py が書き込む。公開用は近走とハロンタイムを外す）
+const HIST = /*HIST_START*/{"arima2026":{"public":true,"horses":{"アクアヴァーナル":{"conf":{"spd":"5走","sta":"2400m以上 4走","pow":"重い馬場・坂 2走","pref":"通過順 5走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"未確定","scratched_note":"除外対象（12/15時点 出走順19位・繰り上がり待ち）","recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"その他（スポーツナビ）","fetched":"2026-12-16","used_for":"近5走・中山芝・2200m以上"},{"kind":"その他（スポーツナビ）","fetched":"2026-12-16","used_for":"京都大賞典の馬場・上がり順位"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"アドマイヤテラ":{"conf":{"spd":"5走","sta":"2400m以上 4走","pow":"重い馬場・坂 2走","pref":"通過順 2走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"報道・登録欄","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"Wikipedia","fetched":"2026-12-16","used_for":"近5走・中山芝・2200m以上・想定騎手"},{"kind":"ニュース","fetched":"2026-12-16","used_for":"有馬へという見出し"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"ヴェルテンベルク":{"conf":{"spd":"5走","sta":"2400m以上 5走","pow":"重い馬場・坂 2走","pref":"通過順 5走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"未確定","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"その他（スポーツナビ）","fetched":"2026-12-16","used_for":"近5走・中山芝・2200m以上"},{"kind":"その他（スポーツナビ）","fetched":"2026-12-16","used_for":"京都大賞典の馬場・上がり順位"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"エコロディノス":{"conf":{"spd":"5走","sta":"2400m以上 1走","pow":"重い馬場・坂 3走","pref":"通過順 5走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"報道・登録欄","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"その他（スポーツナビ）","fetched":"2026-12-16","used_for":"近5走・中山芝・2200m以上"},{"kind":"その他（スポーツナビ）","fetched":"2026-12-16","used_for":"京都大賞典の馬場・上がり順位"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"キングスコール":{"conf":{"spd":"5走","sta":"2400m以上 4走","pow":"重い馬場・坂 1走","pref":"通過順 5走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"未確定","scratched_note":"除外対象（12/15時点 出走順20位・繰り上がり待ち）","recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"その他（スポーツナビ）","fetched":"2026-12-16","used_for":"近5走・中山芝・2200m以上"},{"kind":"その他（スポーツナビ）","fetched":"2026-12-16","used_for":"京都大賞典の馬場・上がり順位"}]},"クロワデュノール":{"conf":{"spd":"5走","sta":"2400m以上 2走","pow":"重い馬場・坂 2走","pref":"通過順 5走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"報道・登録欄","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"Wikipedia","fetched":"2026-12-16","used_for":"近5走・中山芝・2200m以上"},{"kind":"ニュース","fetched":"2026-12-16","used_for":"想定騎手・帰厩"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"コスモキュランダ":{"conf":{"spd":"5走","sta":"2400m以上 2走","pow":"重い馬場・坂 3走","pref":"通過順 3走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"未確定","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"Wikipedia","fetched":"2026-12-16","used_for":"近5走・中山芝・2200m以上"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"ゴリアット":{"conf":{"spd":"5走","sta":"2400m以上 3走","pow":"重い馬場・坂 1走","pref":"通過順 5走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"未確定","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"JRA公式","fetched":"2026-12-16","used_for":"11/13時点の全成績・海外の近走・通過順"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"ジャパンC2026のタイム・通過順・上がり3F"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"中山への移動・出走予定（検索結果の要約）"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"ジュウリョクピエロ":{"conf":{"spd":"5走","sta":"2400m以上 1走","pow":"重い馬場・坂 3走","pref":"通過順 2走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"報道・登録欄","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"Wikipedia","fetched":"2026-12-16","used_for":"近5走・距離別の成績"},{"kind":"ニュース","fetched":"2026-12-16","used_for":"想定騎手"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"シートゥサミット":{"conf":{"spd":"5走","sta":"2400m以上 5走","pow":"重い馬場・坂 2走","pref":"通過順 1走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"未確定","scratched_note":"除外対象（12/15時点 出走順21位・繰り上がり待ち）","recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"その他（競馬ドライブ）","fetched":"2026-12-16","used_for":"近5走・距離別"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"スティンガーグラス":{"conf":{"spd":"1走","pow":"重い馬場・坂 1走","pref":"通過順 1走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{"sta":"空（近走の数字が足りない・読み込み時は50）"},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"報道・登録欄","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"ニュース","fetched":"2026-12-16","used_for":"有馬記念を目指す"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"タガノデュード":{"conf":{"spd":"5走","sta":"2400m以上 2走","pow":"重い馬場・坂 2走","pref":"通過順 5走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"未確定","scratched_note":"除外対象（12/15時点 出走順18位・繰り上がり待ち）","recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"JRA公式","fetched":"2026-12-16","used_for":"ジャパンCの上がり順位"},{"kind":"ニュース","fetched":"2026-12-16","used_for":"出否の見通し"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"ダノンデサイル":{"conf":{"spd":"5走","sta":"2400m以上 2走","pow":"重い馬場・坂 3走","pref":"通過順 5走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"未確定","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"Wikipedia","fetched":"2026-12-16","used_for":"近5走・中山・距離別・出走表明"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"ジャパンCの通過順・上がり順位"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"バステール":{"conf":{"spd":"2走","sta":"2400m以上 2走","pref":"通過順 2走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{"pow":"空（近走の数字が足りない・読み込み時は50）"},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"報道・登録欄","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"ファミリータイム":{"conf":{"spd":"5走","sta":"2400m以上 4走","pow":"重い馬場・坂 3走","pref":"通過順 1走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"報道・登録欄","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"Wikipedia","fetched":"2026-12-16","used_for":"近5走・通算成績・次走予定"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"ヘデントール":{"conf":{"spd":"5走","sta":"2400m以上 4走","pow":"重い馬場・坂 1走","pref":"通過順 2走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"未確定","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"Wikipedia","fetched":"2026-12-16","used_for":"近5走・通算成績"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"マイネルエンペラー":{"conf":{"spd":"5走","sta":"2400m以上 3走","pow":"重い馬場・坂 4走","pref":"通過順 1走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"未確定","scratched_note":"除外対象（12/15時点 出走順17位・繰り上がり待ち）","recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"Wikipedia","fetched":"2026-12-16","used_for":"近5走・通算成績"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"マスカレードボール":{"conf":{"spd":"5走","sta":"2400m以上 3走","pref":"通過順 2走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{"pow":"空（近走の数字が足りない・読み込み時は50）"},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"未確定","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"Wikipedia","fetched":"2026-12-16","used_for":"近5走・通算成績"},{"kind":"ニュース","fetched":"2026-12-16","used_for":"近況"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"メイショウタバル":{"conf":{"spd":"5走","sta":"2400m以上 3走","pow":"重い馬場・坂 3走","pref":"通過順 4走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"報道・登録欄","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"Wikipedia","fetched":"2026-12-16","used_for":"近5走・通算成績"},{"kind":"ニュース","fetched":"2026-12-16","used_for":"想定騎手"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"レガレイラ":{"conf":{"spd":"5走","sta":"2400m以上 1走","pow":"重い馬場・坂 3走","pref":"通過順 3走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"報道・登録欄","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"Wikipedia","fetched":"2026-12-16","used_for":"近5走・通算成績・引退予定"},{"kind":"ニュース","fetched":"2026-12-16","used_for":"想定騎手"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]},"ロブチェン":{"conf":{"spd":"5走","sta":"2400m以上 3走","pow":"重い馬場・坂 2走","pref":"通過順 2走"},"params_note":"AIの推定・仮（近走から計算・確信度は低い）","empty":{},"no_note":"仮番号（登録順）・枠順は12/24","jockey_note":"未確定","scratched_note":null,"recent":[],"nakayama_turf":null,"over2200":null,"status_note":null,"sources":[{"kind":"Wikipedia","fetched":"2026-12-16","used_for":"近5走・通算成績"},{"kind":"ニュース","fetched":"2026-12-16","used_for":"参戦の報道"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"},{"kind":"JRA公式","fetched":"2026-12-16","used_for":"通過順・上がり順位・頭数"}]}},"laps":{"2026-11-29|東京":{"name":"ジャパンカップ","url":"https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2026.html"},"2026-11-01|東京":{"name":"天皇賞(秋)","url":"https://www.jra.go.jp/datafile/seiseki/g1/akiten/result/akiten2026.html"},"2025-12-28|中山":{"name":"有馬記念","url":"https://www.jra.go.jp/datafile/seiseki/g1/arima/result/arima2025.html"},"2026-10-25|京都":{"name":"菊花賞","url":"https://www.jra.go.jp/datafile/seiseki/g1/kikka/result/kikka2026.html"},"2026-05-31|東京":{"name":"東京優駿","url":"https://www.jra.go.jp/datafile/seiseki/g1/derby/result/derby2026.html"},"2026-05-24|東京":{"name":"優駿牝馬","url":"https://www.jra.go.jp/datafile/seiseki/g1/oaks/result/oaks2026.html"},"2026-04-05|阪神":{"name":"大阪杯","url":"https://www.jra.go.jp/datafile/seiseki/g1/osaka/result/osaka2026.html"},"2026-11-15|京都":{"name":"エリザベス女王杯","url":"https://www.jra.go.jp/datafile/seiseki/g1/eliza/result/eliza2026.html"},"2026-05-03|京都":{"name":"天皇賞(春)","url":"https://www.jra.go.jp/datafile/seiseki/g1/haruten/result/haruten2026.html"},"2026-06-14|阪神":{"name":"宝塚記念","url":"https://www.jra.go.jp/datafile/seiseki/g1/takara/result/takara2026.html"}},"method":{"spd":"近走の出来（格の重み×着差。2秒負けで0）の平均を 40〜70 に。走数が少ないほど 55 へ寄せる","sta":"2400m以上の近走の出来の平均（同じ尺度）","pow":"重い馬場（稍重〜不良）か坂のある中山・阪神の近走の出来の平均","pref":"最初のコーナーの通過順÷頭数の中央値×100（0＝逃げ・100＝最後方）"}}}/*HIST_END*/;
 function loadBuiltin(key){
   const js = BUILTIN[key]; if (!js){ $("impMsg").textContent="収録のデータが見つかりません"; return; }
   impRaces = normalizeImport(js);
   $("impRace").innerHTML = impRaces.map((r,i)=>`<option value=${i}>${r.venue}${r.raceNo??""}R ${r.name}</option>`).join("");
   $("impRace").value="0"; $("impPick").style.display="flex"; $("impGo").click();
 }
-$("builtinArima").onclick = $("builtinArima2").onclick = ()=>loadBuiltin("arima2026");
+$("builtinArima").onclick = $("builtinArima2").onclick = ()=>{ loadBuiltin("arima2026"); st.histKey = "arima2026"; };
 $("impFile").onchange = async e=>{
+  st.histKey = null;
   const f = e.target.files[0]; if (!f) return;
   try{
     if (f.size > 5e6) throw new Error("ファイルが大きすぎます（5MBまで）");
