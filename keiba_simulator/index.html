@@ -135,7 +135,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.7（試作）</span></h1>
+    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.8（試作）</span></h1>
     <span class="meta"><span id="raceLabel"></span><span id="courseName">東京・芝1600m</span><span class="kari" title="コースの形は公表値からの近似です">仮</span> <span id="fakeNote">出走馬はすべて架空<span class="kari" title="データを使っていない架空の馬です">仮</span></span></span>
   </header>
   <div id="stagecol">
@@ -317,7 +317,7 @@ const DT = 0.1, LANE = 1.25;
 const K = { draft:0.8, wind:1.08, gap:30,   // gap＝2500mのとき、いちばん後ろの作戦の馬が先頭から取りたい差（m）。距離に比例（v0.7で12→30）
    eb:3.5, ebTh:0.15, ebCap:1.6, swingAhead:250, swingLate:150, swingLook:14, paceSd:0.25, contest:0.2, draftLen:7, draftW:2.2, topFade:0.08, fadeE:0.25, tuckLat:0.9,
   aimSd:8, jFrom:60, jBand:2, jRamp:4, jBack:0.8, jFwd:0.4, jDetach:6, holdCost:0.03, keenP:0.12, keenEff:0.4, keenDrain:1.15,
-  ownW:0.6, accCost:0.004, startHold:0.03 };   // 脚質ごとの流れの付き合い方・加速の体力・出脚の控え（v0.7・仮）   // 騎手の位置の修正と掛かり（v0.6・仮）
+  ownW:0.6, clearAhead:12, accCost:0.004, startHold:0.03 };   // 脚質ごとの流れの付き合い方・加速の体力・出脚の控え（v0.7・仮）   // 騎手の位置の修正と掛かり（v0.6・仮）
 
 class Race{
   constructor(horses, cond, seed){
@@ -420,7 +420,9 @@ class Race{
         const early = a.s < C.firstCorner + 60;                                  // 最初のコーナーまでは内へ寄せにいく
         const near = H.filter(o=>o!==a && Math.abs(o.s-a.s)<(early?2.7:3.2) && o.d < a.d-0.05);   // 内側の横〜斜め前後にいる馬（序盤は少し積極的に寄る）
         const room = Math.min(a.d - 0.5, ...near.map(o=>a.d - o.d - 1.0));      // 横の余裕（1.0m＝馬どうしの横の間）
-        if (room > 0.02) lat = -Math.min(early || a.jk < -0.2 ? K.tuckLat : 0.35, room*2);   // 控えている馬は内へ寄って外の道を空ける（v0.6・Muse reply19）  // 余裕の分だけ斜めに内へ（v0.4）
+        // 仕掛けた後は、内の前（12m以内）に自分より遅い馬がいれば内へ寄らない＝詰まると分かっている所へ入らない（v0.8）
+        const inBlocked = a.s >= a.spurtAt && H.some(o=>o!==a && o.s>a.s && o.s-a.s<K.clearAhead && o.d < a.d-0.05 && a.d-o.d < LANE*1.2 && o.v < want - 0.3);
+        if (room > 0.02 && !inBlocked) lat = -Math.min(early || a.jk < -0.2 ? K.tuckLat : 0.35, room*2);   // 控えている馬は内へ寄って外の道を空ける（v0.6・Muse reply19）  // 余裕の分だけ斜めに内へ（v0.4）
       }
       if (a.s >= a.spurtAt && b && bd < 3 && wantFree > b.v + 0.3) a.stuck += DT;   // 記録：仕掛けた後、前の馬に詰まって速さを出せなかった時間（ふつうの追走は数えない・Muse reply17）
       // 速さの更新
@@ -498,7 +500,7 @@ $("speedBtn").onclick=()=>{ st.speed = st.speed===1?2:st.speed===2?4:1; $("speed
 $("viewBtn").onclick=()=>{ st.view = st.view==="追う"?"全体":"追う"; $("viewBtn").textContent = st.view==="追う"?"全体図":"追う"; st.cam=null; draw(); };
 seg("power", ["オフ","オン"], "power");
 seg("slowmo", ["オン","オフ"], "slowmo");
-$("reroll").onclick=()=>{ st.histKey=null; $("raceLabel").textContent=""; $("fakeNote").style.display=""; st.seed = (st.seed*1103515245+12345)>>>0; horses = makeHorses(st.field, st.seed); buildCards(); resetRace(); };
+$("reroll").onclick=()=>{ st.histKey=null; st.gateUnknown=false; $("raceLabel").textContent=""; $("fakeNote").style.display=""; st.seed = (st.seed*1103515245+12345)>>>0; horses = makeHorses(st.field, st.seed); buildCards(); resetRace(); };
 
 // タブ
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.p));
@@ -719,13 +721,15 @@ function loop(now){
 }
 
 // 200回（画面が固まらないよう、少しずつ計算する）
+function shuffled(arr, seed){ const r=rng((seed^0x2545f491)>>>0), out=[...arr]; for(let i=out.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [out[i],out[j]]=[out[j],out[i]]; } return out; }
 $("many").onclick=()=>{
   const N=200, n=horses.length, win=new Array(n).fill(0), top3=new Array(n).fill(0), sumPos=new Array(n).fill(0), recs=horses.map(()=>[]);
   const t0=performance.now(); let k=0; $("many").disabled=true;
   const chunk=()=>{
     const end=Math.min(N,k+10);
-    for (;k<end;k++){ const r=new Race(horses,{going:st.going,weather:st.weather},(st.seed*7919+k*104729)>>>0).runToEnd();
-      r.finished.forEach((a,i)=>{ if(i===0) win[a.i]++; if(i<3) top3[a.i]++; sumPos[a.i]+=i+1; recs[a.i].push({...recOf(a, r), pos:i+1}); }); }
+    for (;k<end;k++){ const seed=(st.seed*7919+k*104729)>>>0, field=st.gateUnknown ? shuffled(horses, seed) : horses;   // 枠順が未定なら1回ごとにゲートの並びを入れ替える（v0.8）
+      const r=new Race(field,{going:st.going,weather:st.weather},seed).runToEnd();
+      r.finished.forEach((a,i)=>{ const j=horses.indexOf(a.h); if(i===0) win[j]++; if(i<3) top3[j]++; sumPos[j]+=i+1; recs[j].push({...recOf(a, r), pos:i+1}); }); }
     $("manynote").textContent=`計算中 ${k}/${N}`;
     if (k<N) return setTimeout(chunk,0);
     const ms=performance.now()-t0;
@@ -733,7 +737,7 @@ $("many").onclick=()=>{
     const rows=horses.map((h,i)=>({h, w:win[i]/N, p:top3[i]/N, m:sumPos[i]/N})).sort((a,b)=>b.w-a.w||b.p-a.p);
     $("prob").innerHTML=`<tr><th>番</th><th>馬名</th><th>勝つ割合</th><th>3着以内</th><th>平均</th></tr>`+
       rows.map(r=>{ const [bg,fg]=WAKU[r.h.waku]; return `<tr><td><span class=waku style="background:${bg};color:${fg}">${r.h.no}</span></td><td><button class=hn data-hno=${r.h.no}>${r.h.name}</button></td><td><span class=bar style="width:${Math.round(r.w*70)}px"></span> ${(r.w*100).toFixed(0)}%</td><td><span class="bar p" style="width:${Math.round(r.p*35)}px"></span> ${(r.p*100).toFixed(0)}%</td><td>${r.m.toFixed(1)}</td></tr>`; }).join("");
-    $("manynote").textContent=`${st.going}・${st.weather}で${N}回（${(ms/1000).toFixed(1)}秒）。馬名を押すと、その馬が勝った回と負けた回の記録の違いが見られます`; $("many").disabled=false;
+    $("manynote").textContent=`${st.going}・${st.weather}で${N}回（${(ms/1000).toFixed(1)}秒）。${st.gateUnknown?"枠順が未定なので、1回ごとにゲートの並びを入れ替えています。":""}馬名を押すと、その馬が勝った回と負けた回の記録の違いが見られます`; $("many").disabled=false;
   };
   chunk();
 };
@@ -746,6 +750,7 @@ const FEAT = [
   { k:"restrain",label:"作戦より前にいて控えた時間",      unit:"秒",   better:0,  f:x=>x.toFixed(1) },
   { k:"push",    label:"作戦より後ろ・前と離れて押した時間", unit:"秒", better:0,  f:x=>x.toFixed(1) },
   { k:"keen",    label:"掛かり（控えると馬が嫌がった）",   unit:"",     better:-1, f:x=>x>=0.5?"あり":"なし", rate:true },
+  { k:"gate",    label:"ゲート（内から何番目）",          unit:"番",   better:0,  f:x=>x.toFixed(1) },
   { k:"c1",      label:"最初のコーナーの順位",          unit:"番手", better:0,  f:x=>x.toFixed(1) },
   { k:"c4",      label:"4コーナーを出た時の順位",        unit:"番手", better:-1, f:x=>x.toFixed(1) },
   { k:"stuck",   label:"仕掛けた後、前の馬に詰まった時間", unit:"秒", better:-1, f:x=>x.toFixed(1) },
@@ -757,7 +762,7 @@ const FEAT = [
   { k:"vmax",    label:"最高速",                        unit:"km/h", better:+1, f:x=>x.toFixed(1) },
 ];
 function recOf(a, race){
-  return { late:a.late?1:0, aim:(a.tRank??0)+1, restrain:a.restrainT||0, push:a.pushT||0, keen:a.keen?1:0, c1:typeof a.c1==="number"?a.c1:race.H.length, c4:typeof a.c4==="number"?a.c4:race.H.length, stuck:a.stuck, extra:a.extra,
+  return { late:a.late?1:0, gate:a.i+1, aim:(a.tRank??0)+1, restrain:a.restrainT||0, push:a.pushT||0, keen:a.keen?1:0, c1:typeof a.c1==="number"?a.c1:race.H.length, c4:typeof a.c4==="number"?a.c4:race.H.length, stuck:a.stuck, extra:a.extra,
     saved:100*a.saved/a.E0, wind:100*a.windCost/a.E0, Espurt:100*(a.Espurt ?? Math.max(0,a.E)/a.E0), last3f:a.fin-a.t3, vmax:a.vmax*3.6, paceZ:race.paceZ };
 }
 const horsesSig = ()=> st.course + JSON.stringify(horses.map(h=>[h.name,h.spd,h.pow,h.sta,h.pref,h.spurt,h.kin,h.yaruki,h.kenami]));
@@ -973,11 +978,11 @@ $("impGo").onclick = ()=>{
   try{
     const notes = checkRace(r);
     const { hs, warn, unsure } = horsesFromRace(r, $("impHollow").checked);
-    horses = hs; st.field = hs.length; seg("field", [12,14,16,18], "field", ()=>{ horses = makeHorses(st.field, st.seed); $("raceLabel").textContent=""; $("fakeNote").style.display=""; buildCards(); resetRace(); });
+    horses = hs; st.field = hs.length; st.gateUnknown = !r.horses.filter(x=>!x.scratched).some(x=>x.waku); seg("field", [12,14,16,18], "field", ()=>{ st.histKey=null; st.gateUnknown=false; horses = makeHorses(st.field, st.seed); $("raceLabel").textContent=""; $("fakeNote").style.display=""; buildCards(); resetRace(); });   // 頭数を変えたら架空の馬に戻すので、有馬の印も外す（v0.8）
     const ck = Object.keys(COURSE_DEFS).find(k=>{ const d=COURSE_DEFS[k]; return d.name.startsWith(String(r.venue||"")) && d.total===+r.distance && r.surface==="芝"; });
     if (ck && ck!==st.course) setCourse(ck);
     const sameCourse = !!ck;
-    $("raceLabel").textContent = `${r.venue}${r.raceNo??""}R ${r.name}　`; $("fakeNote").style.display="none";
+    $("raceLabel").textContent = `${r.venue}${r.raceNo??""}R ${r.name}${st.gateUnknown?"（枠順は仮）":""}　`; $("fakeNote").style.display="none";   // 「枠順は仮」＝1回の試走は登録順のゲート（200回は1回ごとに入れ替え）
     $("impMsg").innerHTML = `${r.venue}${r.raceNo??""}R を読み込みました（${hs.length}頭）。` +
       (sameCourse ? `<br>コースを ${COURSE.name} にしました（形は近似<span class="kari">仮</span>）。` : `<br>本来は ${r.venue}${r.surface||""}${r.distance||""}m ですが、そのコースはまだ無いので ${COURSE.short} で走らせます<span class="kari">仮</span>。`) +
       (warn.length ? `<br>能力の入っていない馬（${warn.join("・")}番）は全て50にしました。` : "") +
