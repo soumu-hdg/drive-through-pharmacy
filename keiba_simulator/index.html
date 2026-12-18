@@ -415,7 +415,7 @@ class Race{
         const early = a.s < C.firstCorner + 60;                                  // 最初のコーナーまでは内へ寄せにいく
         const near = H.filter(o=>o!==a && Math.abs(o.s-a.s)<(early?2.7:3.2) && o.d < a.d-0.05);   // 内側の横〜斜め前後にいる馬（序盤は少し積極的に寄る）
         const room = Math.min(a.d - 0.5, ...near.map(o=>a.d - o.d - 1.0));      // 横の余裕（1.0m＝馬どうしの横の間）
-        if (room > 0.02) lat = -Math.min(early ? K.tuckLat : 0.35, room*2);  // 余裕の分だけ斜めに内へ（v0.4）
+        if (room > 0.02) lat = -Math.min(early || a.jk < -0.2 ? K.tuckLat : 0.35, room*2);   // 控えている馬は内へ寄って外の道を空ける（v0.6・Muse reply19）  // 余裕の分だけ斜めに内へ（v0.4）
       }
       if (a.s >= a.spurtAt && b && bd < 3 && wantFree > b.v + 0.3) a.stuck += DT;   // 記録：仕掛けた後、前の馬に詰まって速さを出せなかった時間（ふつうの追走は数えない・Muse reply17）
       // 速さの更新
