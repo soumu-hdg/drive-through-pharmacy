@@ -135,7 +135,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.8（試作）</span></h1>
+    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.9（試作）</span></h1>
     <span class="meta"><span id="raceLabel"></span><span id="courseName">東京・芝1600m</span><span class="kari" title="コースの形は公表値からの近似です">仮</span> <span id="fakeNote">出走馬はすべて架空<span class="kari" title="データを使っていない架空の馬です">仮</span></span></span>
   </header>
   <div id="stagecol">
@@ -189,7 +189,7 @@
         <table class="list" id="res"><tr><td class="note">スタートを押すと、ここに着順・タイム・通過順・上がり3ハロンが出ます。</td></tr></table>
       </div>
       <div class="panel" id="p-prob">
-        <p class="note" style="border-left:3px solid var(--warn);padding:6px 10px;margin:0 0 10px">（仮）出走馬はすべて架空で、計算の係数も実際のレースのデータで合わせていません。出る割合は遊びの目安で、本物の予想ではありません。</p>
+        <p class="note" style="border-left:3px solid var(--warn);padding:6px 10px;margin:0 0 10px">（仮）能力値は仮です（有馬記念の登録馬は近走からの推定、ほかは架空の馬）。計算の係数は、2016〜2023年の重賞79レースの流れや位置取りに合わせました。東京では、後ろから行く馬が実際より勝ちにくい所が残っています。出る割合は遊びの目安で、本物の予想ではありません。</p>
         <div class="row"><button class="btn" id="many">同じ条件で200回走らせる</button><span class="note" id="manynote"></span></div>
         <table class="list" id="prob"><tr><td class="note">押すと、各馬の勝つ割合と3着以内の割合が出ます。</td></tr></table>
       </div>
@@ -199,10 +199,10 @@
         <div class="how"><b>馬名を押すと、くわしく見られます</b><br>
           <span class="note">出走馬・結果・予測の馬名（点線の下線）を押すと、その馬に入れたデータ（能力値の出し方・元にした走・近走・そのレースのハロンタイム）と、この試走で差がついた記録（位置取り・仕掛けた後に前が詰まった時間・外を回った距離・風よけ・残っていた体力・上がり）が出ます。200回走らせた後は、同じ馬の勝った回と負けた回の違いも出ます。記録は原因の証明ではなく、係数が仮なので読み方も仮説です。公開版のページには近走の数字は載せていません。</span></div>
         <h2>いま計算に使っている値</h2>
-        <p class="note">効き目の強さ（係数）はすべて仮<span class="kari">仮</span>です。実際のレースにはまだ合わせていません。</p>
-        <table class="ref"><tr><th>値</th><th>どこから</th><th>計算での効き方</th></tr><tr><td>スピード（0〜100）</td><td>出走馬のつまみ／読み込み</td><td>ふだんの速さと最高速</td></tr><tr><td>パワー（0〜100）</td><td>同上</td><td>加速・スタート・重い馬場・上り坂への強さ</td></tr><tr><td>スタミナ（0〜100）</td><td>同上</td><td>体力の量。残すほど最後に伸び、尽きると止まる</td></tr><tr><td>位置取りの好み → 脚質</td><td>同上</td><td>先頭からどれだけ離れて走るか（いちばん後ろで2500mなら約30m・距離に比例）、前に行く争い、外へ持ち出す動き（v0.7：最後のカーブの出口の150m手前から、前をふさぐ馬のすぐ外の空きへ）、後ろの作戦の馬は出脚を控え、その日の流れの速い・遅いに付き合いにくい</td></tr><tr><td>仕掛け位置（％）</td><td>同上</td><td>全体の何割を走った所でスパートするか</td></tr><tr><td>性別と斤量</td><td>牡57kg・牝55kg</td><td>斤量1kgで約0.1％遅くなる（性別は斤量だけに効く）</td></tr><tr><td>やる気・毛並み（主観）</td><td>出走馬のつまみ（初期値0）</td><td>±0.4％まで。小さく効かせている</td></tr><tr><td>馬番 → 枠・ゲート</td><td>頭数から自動</td><td>ゲートの内外の位置と、枠の色</td></tr><tr><td>馬場（良〜不良）</td><td>条件タブ</td><td>速さと体力の減り。パワーが高いほど影響が小さい</td></tr><tr><td>天候</td><td>条件タブ</td><td>雨で少し遅く、体力が減りやすい</td></tr><tr><td>コース</td><td>東京 芝1600m／中山 芝2500m（内回り）の近似</td><td>コーナーの半径（小回りほど遅い）・外を回る距離・上り坂と下り坂・距離に応じた道中の流れ</td></tr><tr><td>展開</td><td>計算の中で決まる</td><td>流れの速さ（前に行きたい馬の数＋日ごとのばらつき）、後ろにつくと風よけで体力が減りにくい、前が詰まると減速</td></tr><tr><td>加速に使う体力（v0.7）</td><td>計算の中で決まる（仮）</td><td>速さを上げるたびに体力を使う（速い所での加速ほど重い）。前へ行く出脚も、仕掛けの加速も払う</td></tr><tr><td>騎手の位置の修正（v0.6）</td><td>計算の中で決まる（仮）</td><td>レースごとに「その日の作戦の番手」（位置取りの好み＋ぶれ）を決め、作戦より2番手を超えて前にいれば控え、後ろすぎる・前と離れすぎなら押して上げる。控える腕の効きは馬ごとにばらつく</td></tr><tr><td>掛かり（v0.6）</td><td>計算の中で決まる（仮）</td><td>強く控えるほど起きやすい（平均12％前後）。掛かると控えが効きにくく、体力を多く使う。控えるだけでも少し体力を使う</td></tr><tr><td>ばらつき</td><td>計算の中で決まる</td><td>当日の調子、出遅れ（約5％の馬）、騎手の作戦のぶれ・腕の効き・掛かり</td></tr></table>
+        <p class="note">効き目の強さ（係数）は、2016〜2023年の重賞79レース（中山2500m・東京1600m）の流れ・位置取り・着差に合わせた値です（v0.9）。合いきっていない所があるので、まだ仮<span class="kari">仮</span>です。</p>
+        <table class="ref"><tr><th>値</th><th>どこから</th><th>計算での効き方</th></tr><tr><td>スピード（0〜100）</td><td>出走馬のつまみ／読み込み</td><td>ふだんの速さと最高速</td></tr><tr><td>パワー（0〜100）</td><td>同上</td><td>加速・スタート・重い馬場・上り坂への強さ</td></tr><tr><td>スタミナ（0〜100）</td><td>同上</td><td>体力の量。残すほど最後に伸び、尽きると止まる</td></tr><tr><td>位置取りの好み → 脚質</td><td>同上</td><td>先頭からどれだけ離れて走るか（いちばん後ろで約35m・距離ではほとんど変わらない）、前に行く争い、外へ持ち出す動き（v0.7：最後のカーブの出口の150m手前から、前をふさぐ馬のすぐ外の空きへ）、後ろの作戦の馬は出脚を控え、その日の流れの速い・遅いに付き合いにくい</td></tr><tr><td>仕掛け位置（％）</td><td>同上</td><td>全体の何割を走った所でスパートするか</td></tr><tr><td>性別と斤量</td><td>牡57kg・牝55kg</td><td>斤量1kgで約0.1％遅くなる（性別は斤量だけに効く）</td></tr><tr><td>やる気・毛並み（主観）</td><td>出走馬のつまみ（初期値0）</td><td>±0.4％まで。小さく効かせている</td></tr><tr><td>馬番 → 枠・ゲート</td><td>頭数から自動</td><td>ゲートの内外の位置と、枠の色</td></tr><tr><td>馬場（良〜不良）</td><td>条件タブ</td><td>速さと体力の減り。パワーが高いほど影響が小さい</td></tr><tr><td>天候</td><td>条件タブ</td><td>雨で少し遅く、体力が減りやすい</td></tr><tr><td>コース</td><td>東京 芝1600m／中山 芝2500m（内回り）の近似</td><td>コーナーの半径（小回りほど遅い）・外を回る距離・上り坂と下り坂・距離に応じた道中の流れ</td></tr><tr><td>展開</td><td>計算の中で決まる</td><td>流れの速さ（前に行きたい馬の数＋日ごとのばらつき）、後ろにつくと風よけで体力が減りにくい、前が詰まると減速</td></tr><tr><td>加速に使う体力（v0.7）</td><td>計算の中で決まる（仮）</td><td>速さを上げるたびに体力を使う（速い所での加速ほど重い）。前へ行く出脚も、仕掛けの加速も払う</td></tr><tr><td>騎手の位置の修正（v0.6）</td><td>計算の中で決まる（仮）</td><td>レースごとに「その日の作戦の番手」（位置取りの好み＋ぶれ）を決め、作戦より2番手を超えて前にいれば控え、後ろすぎる・前と離れすぎなら押して上げる。控える腕の効きは馬ごとにばらつく</td></tr><tr><td>掛かり（v0.6）</td><td>計算の中で決まる（仮）</td><td>強く控えるほど起きやすい（平均12％前後）。掛かると控えが効きにくく、体力を多く使う。控えるだけでも少し体力を使う</td></tr><tr><td>ばらつき</td><td>計算の中で決まる</td><td>当日の調子、出遅れ（約5％の馬）、騎手の作戦のぶれ・腕の効き・掛かり</td></tr></table>
         <h2>これから入れる予定の値</h2>
-        <table class="ref"><tr><th>値</th><th>取り先</th><th>使い道</th></tr><tr><td>実際のハロンタイム・上り3ハロン・通過順</td><td>JRA公式の結果ページ</td><td>計算の係数を過去のレースに合わせ込む（流れの形・最後の伸び）</td></tr><tr><td>各馬の過去の成績（他のコースも）</td><td>同上</td><td>スピード・パワー・スタミナ・脚質を自動で推定</td></tr><tr><td>騎手の癖</td><td>同上</td><td>仕掛け位置・位置取りのくせ・控える腕（v0.6 では全騎手が同じ分布の仮の値）</td></tr><tr><td>加速力・最高速を個別に</td><td>同上</td><td>今はスピード・パワーから出している</td></tr><tr><td>馬体重と増減・年齢</td><td>同上</td><td>調子と成長</td></tr><tr><td>他の競馬場・距離・ダート・仮柵（A〜D）</td><td>コースの公表値</td><td>コースを増やす（中山 芝2500m は v0.4 で追加済み）</td></tr><tr><td>調教・血統</td><td>外部の採点など</td><td>経験の少ない馬の裏付け</td></tr><tr><td>人気・単勝オッズ</td><td>結果ページ</td><td>予測の確かめ（人気から出る確率と比べる）</td></tr><tr><td>外部で作った採点データ</td><td>AIなどで作ったファイル</td><td>下の対応表で能力に変換（試作中）</td></tr></table>
+        <table class="ref"><tr><th>値</th><th>取り先</th><th>使い道</th></tr><tr><td>実際のハロンタイム・上り3ハロン・通過順</td><td>JRA公式の結果ページ</td><td>v0.9 で係数を合わせた。東京の後ろの馬の伸びなど、合いきっていない所を続けて直す</td></tr><tr><td>各馬の過去の成績（他のコースも）</td><td>同上</td><td>スピード・パワー・スタミナ・脚質を自動で推定</td></tr><tr><td>騎手の癖</td><td>同上</td><td>仕掛け位置・位置取りのくせ・控える腕（v0.6 では全騎手が同じ分布の仮の値）</td></tr><tr><td>加速力・最高速を個別に</td><td>同上</td><td>今はスピード・パワーから出している</td></tr><tr><td>馬体重と増減・年齢</td><td>同上</td><td>調子と成長</td></tr><tr><td>他の競馬場・距離・ダート・仮柵（A〜D）</td><td>コースの公表値</td><td>コースを増やす（中山 芝2500m は v0.4 で追加済み）</td></tr><tr><td>調教・血統</td><td>外部の採点など</td><td>経験の少ない馬の裏付け</td></tr><tr><td>人気・単勝オッズ</td><td>結果ページ</td><td>予測の確かめ（人気から出る確率と比べる）</td></tr><tr><td>外部で作った採点データ</td><td>AIなどで作ったファイル</td><td>下の対応表で能力に変換（試作中）</td></tr></table>
         <h2>読み込んだ採点データの変換（試作）</h2>
         <p class="note">11項目・130点満点の採点を読み込んだ時の変換です。各項目を満点に対する割合にし、能力の0〜100へ直します（満点の半分で55）。採点が「そのレースの中での比べ合い」なのか「全レース共通の物差し」なのかは未確認で、どちらかで意味が変わります。トラックバイアスなどは馬の能力ではなく「その日の馬場と枠・脚質の相性」なので、能力に足すと二重に効くため入れていません。今後は「内／外・前／後ろのどちらが有利か」とその強さに分けて受け取る予定です。対応は仮<span class="kari">仮</span>です。</p>
         <table class="ref"><tr><th>採点の項目（配点）</th><th>計算の値</th><th>いまの扱い</th></tr><tr><td>近走内容（10）＋近走上がり3ハロン（5）</td><td>スピード</td><td>反映</td></tr><tr><td>調教（10）＋馬場適正（5）</td><td>パワー</td><td>反映</td></tr><tr><td>距離適性（10）＋血統（5）</td><td>スタミナ</td><td>反映</td></tr><tr><td>脚質の文字（逃げ・先行・差し・追込）</td><td>位置取りの好み</td><td>反映（無い馬は差しの手前＝50）</td></tr><tr><td>騎手（15）</td><td>やる気の枠に小さく上乗せ</td><td>反映（±0.4％まで）</td></tr><tr><td>脚質（20）の点数</td><td>—</td><td>未反映（脚質の確かさは計算に場所がまだ無い）</td></tr><tr><td>トラックバイアス（30）・ラップ適性（10）・枠番有利不利（10）</td><td>—</td><td>未反映（その日の馬場の偏り・流れの型・並びは、計算の仕組みを足してから）</td></tr></table>
@@ -317,7 +317,12 @@ const DT = 0.1, LANE = 1.25;
 const K = { draft:0.8, wind:1.08, gap:30,   // gap＝2500mのとき、いちばん後ろの作戦の馬が先頭から取りたい差（m）。距離に比例（v0.7で12→30）
    eb:3.5, ebTh:0.15, ebCap:1.6, swingAhead:250, swingLate:150, swingLook:14, paceSd:0.25, contest:0.2, draftLen:7, draftW:2.2, topFade:0.08, fadeE:0.25, tuckLat:0.9,
   aimSd:8, jFrom:60, jBand:2, jRamp:4, jBack:0.8, jFwd:0.4, jDetach:6, holdCost:0.03, keenP:0.12, keenEff:0.4, keenDrain:1.15,
-  ownW:0.6, clearAhead:12, accCost:0.004, startHold:0.03 };   // 脚質ごとの流れの付き合い方・加速の体力・出脚の控え（v0.7・仮）   // 騎手の位置の修正と掛かり（v0.6・仮）
+  ownW:0.6, clearAhead:12, accCost:0.004, startHold:0.03,
+  swingMin:0, swingCost:0, swingSlow:0, dash:0, dashTo:350, spurtSd:0, spurtAdd:0, paceAdd:0, gapGain:0.09, gapPow:1, swingGap:2.0, swingBd:2.6, paceT:1, drainT:1 };   // v0.9：持ち出しを位置取りの値で切らない・外へ出る時の損・スタート直後の行き脚・仕掛けのばらつき
+   // 脚質ごとの流れの付き合い方・加速の体力・出脚の控え（v0.7・仮）   // 騎手の位置の修正と掛かり（v0.6・仮）
+
+// v0.9：JRAの重賞 2016〜2023年の79レース（中山2500・東京1600）の流れ・位置・着差に合わせた係数
+Object.assign(K, {"gap": 34.7404, "dash": 6, "jDetach": 7.1074, "spurtSd": 0.8848, "topFade": 0.0804, "fadeE": 0.2415, "eb": 3.764, "swingSlow": 0.0049, "swingCost": 0, "spurtAdd": -1.1918, "paceAdd": -0.1146, "gapGain": 0.1483, "accCost": 0.004, "ownW": 0.3946, "startHold": 0.0492, "gapPow": 0.1102, "draft": 0.8523, "wind": 1.1519, "swingGap": 3.0752, "paceT": 1.0159, "drainT": 0.9998, "paceSd": 0.5608, "contest": 0.2, "swingMin": 0});
 
 class Race{
   constructor(horses, cond, seed){
@@ -326,8 +331,8 @@ class Race{
     const g = GOING[cond.going], [wv, wd] = WEATHER[cond.weather];
     const fronts = horses.filter(h=>h.pref<30).length;
     const pz = gauss(this.r); this.paceZ = pz;   // 流れのばらつき（記録用に残す・乱数の順は変えない）
-    this.paceStd = (17.1 + 0.06*Math.min(fronts,4))*COURSE.paceScale;           // その日のぶれを除いた標準の流れ
-    this.pace = (17.1 + 0.06*Math.min(fronts,4) + pz*K.paceSd)*COURSE.paceScale;   // 道中の流れ（日によって速い・遅いがある）   // 道中の流れ（前に行きたい馬が多いほど速い）
+    this.paceStd = (17.1 + K.paceAdd + 0.06*Math.min(fronts,4))*COURSE.paceScale*(COURSE.key==="tokyo1600"?K.paceT:1);           // その日のぶれを除いた標準の流れ
+    this.pace = (17.1 + K.paceAdd + 0.06*Math.min(fronts,4) + pz*K.paceSd)*COURSE.paceScale*(COURSE.key==="tokyo1600"?K.paceT:1);   // 道中の流れ（日によって速い・遅いがある）   // 道中の流れ（前に行きたい馬が多いほど速い）
     this.H = horses.map((h,i)=>{
       const goingF = 1 - (1-g)*(1.3 - 0.6*h.pow/100);
       const form = 1 + gauss(this.r)*0.009;                             // 当日の調子（ばらつき）
@@ -339,17 +344,18 @@ class Race{
         base:(17.2 + 0.007*(h.spd-50))*f, top:(18.0 + 0.010*(h.spd-50))*f,
         acc:0.45 + 0.005*h.pow, startAcc: 6.0 + 0.02*h.pow,
         drainMul:(1 + (1-g)*3)*wd, delay, late: delay>0.5,
-        spurtAt: COURSE.total*h.spurt/100, wantGap: h.pref/100*K.gap*COURSE.total/2500,
+        spurtAt: COURSE.total*(h.spurt+K.spurtAdd)/100, wantGap: h.pref/100*K.gap*Math.pow(COURSE.total/2500, K.gapPow),
         fin:null, t3:null, c1:null, c3:null, c4:null, blocked:0, stuck:0,
         extra:0, saved:0, windCost:0, draftT:0, Espurt:null, vmax:0, Efin:null };   // 記録（理由の分析用・計算には使わない）
     });
     for (const a of this.H) a.E0 = a.E;
     // 騎手の作戦（v0.6）：別の乱数の流れで決める（ほかの乱数の順は変えない）
-    const rj = rng((seed ^ 0x5bd1e995)>>>0);
+    const rj = rng((seed ^ 0x5bd1e995)>>>0), rk = rng((seed ^ 0x3c6ef372)>>>0);
     for (const a of this.H){
       a.aim = Math.max(0, Math.min(100, a.h.pref + gauss(rj)*K.aimSd));   // その日の作戦の位置（位置取りの好み＋ぶれ）
       a.hold = 0.6 + 0.4*rj();                                            // 控える・押す腕の効き
       a.keenRoll = rj();                                                   // 掛かりやすさ（控える量が大きいほど掛かる・Muse reply18）
+      if (K.spurtSd) a.spurtAt = COURSE.total*Math.max(55, Math.min(82, a.h.spurt + K.spurtAdd + gauss(rk)*K.spurtSd))/100;
       a.keen = false; a.restrainT = 0; a.pushT = 0; a.keenT = 0; a.jk = 0; a.jLv = 0;
     }
     [...this.H].sort((p,q)=>p.aim-q.aim).forEach((a,k)=>{ a.tRank = k; });  // 作戦の順位（全頭で重ならない並び）
@@ -368,7 +374,7 @@ class Race{
       let want;
       const own = K.ownW*a.aim/100;                                            // 後ろの作戦ほど、その日の流れのぶれに付き合わない
       if (a.s < 150) want = a.base*(1.01 - K.startHold*a.aim/100) + (a.h.pref<30?0.35:0);   // 後ろの作戦の馬は出脚を控える
-      else if (a.s < a.spurtAt) want = Math.min(this.pace - own*(this.pace - this.paceStd) + Math.max(-0.7, Math.min(0.7, ((leadS - a.s) - a.wantGap)*0.09*(1-own))), a.base*1.03);
+      else if (a.s < a.spurtAt) want = (a.s < K.dashTo ? K.dash*(1 - a.s/K.dashTo)*(1 - 0.3*a.aim/100) : 0) + Math.min(this.pace - own*(this.pace - this.paceStd) + Math.max(-0.7, Math.min(0.7, ((leadS - a.s) - a.wantGap)*K.gapGain*(1-own))), a.base*1.03);
       else want = a.top*(1 - K.topFade*(1 - Math.min(1, Math.max(0, a.E)/K.fadeE))) + Math.min(K.ebCap, K.eb*Math.max(0, a.E - K.ebTh));  // 末脚：体力を残した馬ほど伸び、体力が減ると最高速も下がる
       // 前に行きたい馬同士の競り合い（序盤〜中盤）
       // 騎手の位置の修正：作戦より前すぎれば控え、後ろすぎれば押す（仕掛けの100m手前まで）
@@ -403,14 +409,14 @@ class Race{
       let lat = 0;
       // 仕掛けの手前から、後ろの馬は前の馬群の外へ持ち出す（騎手の進路取り）
       let swing = false;
-      if (a.h.pref >= 40 && a.s > Math.max(a.spurtAt - K.swingAhead, C.corner4 - K.swingLate) && a.s < C.total - 150){   // 持ち出しは最後のカーブの出口の手前から（v0.7）
+      if (a.h.pref >= K.swingMin && a.s > Math.max(a.spurtAt - K.swingAhead, C.corner4 - K.swingLate) && a.s < C.total - 150){   // 持ち出しは最後のカーブの出口の手前から（v0.7）
         const ahead = H.filter(o=>o!==a && o.s>a.s && o.s-a.s<K.swingLook);
         if (ahead.length){ let outer = a.d;                                   // 前をふさぐ馬のすぐ外の、空いている筋へ（v0.7：馬群全部の外へは出さない）
           for (let g=0; g<20; g++){ const blk = ahead.filter(o=>Math.abs(o.d-outer) < LANE*0.9); if (!blk.length) break; outer = Math.max(...blk.map(o=>o.d)) + LANE; }
           if (a.d < outer - 0.3 && outer < C.width-1){ const nd=a.d+0.5;
-            if (!H.some(o=>o!==a && Math.abs(o.s-a.s)<2.0 && o.d>a.d && o.d<nd+LANE*0.8)){ lat=+0.8; swing=true; } } }
+            if (!H.some(o=>o!==a && Math.abs(o.s-a.s)<K.swingGap && o.d>a.d && o.d<nd+LANE*0.8)){ lat=+0.8; swing=true; } } }
       }
-      if (swing){ if (b && bd<2.6) want=Math.min(want, b.v + Math.max(0,(bd-2.3))*0.5); }
+      if (swing){ want *= 1 - K.swingSlow; a.E -= K.swingCost*DT; if (b && bd<K.swingBd) want=Math.min(want, b.v + Math.max(0,(bd-2.3))*0.5); }
       else if (b && want > b.v + 0.05){
         want = Math.min(want, b.v + Math.max(0,(bd-2.3))*0.5);
         const nd = a.d + LANE;
@@ -433,7 +439,7 @@ class Race{
       if (a.v > v0) a.E -= K.accCost*(a.v - v0)*a.v/17.2;                    // 加速に体力を使う（速い所での加速ほど重い）
       a.d = Math.max(0.5, Math.min(C.width-1, a.d + lat*DT));
       // 体力
-      const drain = 0.0118*Math.pow(a.v/17.2,4)*a.drainMul*(gr>0?1+0.24*gr:gr<0?1-0.04*Math.min(3,-gr):1)*(draft?K.draft:1)*(wind?K.wind:1)*(a.jk<0 ? (a.keen ? K.keenDrain : 1 + K.holdCost*a.jLv) : 1)*C.drainScale;   // 掛かった馬は控えている間に体力を多く使う
+      const drain = 0.0118*Math.pow(a.v/17.2,4)*a.drainMul*(gr>0?1+0.24*gr:gr<0?1-0.04*Math.min(3,-gr):1)*(draft?K.draft:1)*(wind?K.wind:1)*(a.jk<0 ? (a.keen ? K.keenDrain : 1 + K.holdCost*a.jLv) : 1)*C.drainScale*(C.key==="tokyo1600"?K.drainT:1);   // 掛かった馬は控えている間に体力を多く使う
       a.E -= drain*DT;
       if (draft){ a.saved += drain*(1/K.draft - 1)*DT; a.draftT += DT; }        // 記録：風よけで減らずに済んだ体力
       if (wind) a.windCost += drain*(1 - 1/K.wind)*DT;                           // 記録：風を受けて余計に使った体力
