@@ -135,7 +135,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.12（試作）</span></h1>
+    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.13（試作）</span></h1>
     <span class="meta"><span id="raceLabel"></span><span id="courseName">東京・芝1600m</span><span class="kari" title="コースの形は公表値からの近似です">仮</span> <span id="fakeNote">出走馬はすべて架空<span class="kari" title="データを使っていない架空の馬です">仮</span></span></span>
   </header>
   <div id="stagecol">
@@ -210,6 +210,7 @@
         <p class="note">
           ・1頭ずつ0.1秒ごとに、速さ・内外の位置・残りの体力を計算します。<br>
           ・コーナーは外を回るほど走る距離が伸び、前が詰まると外へ持ち出します。<br>
+          ・前の遅い馬（ばてた馬など）には20m手前で気づき、空いている隣へ早めに避けます。内へ入るのは、前が20m空いている時だけです<span class="kari">仮</span>。<br>
           ・前も外もふさがれた馬は、抜ける道が見込める時だけ、いったん下げて外へ回り直します。下げている間は体力の減りが小さくなり、ためた分を外からの加速に使います（加速の強さはパワーしだい・1レース1回まで・残り600mからは始めない）<span class="kari">仮</span>。<br>
           ・同じ条件でも毎回結果が変わります。何度も走らせた割合は「予測」タブで見られます。<br>
           ・読み込んだデータは、この端末の中だけで使います。どこにも送りません。</p>
@@ -324,6 +325,8 @@ const K = { draft:0.8, wind:1.08, gap:30,   // gap＝2500mのとき、いちば�
 
 // v0.9：JRAの重賞 2016〜2023年の79レース（中山2500・東京1600）の流れ・位置・着差に合わせた係数
 Object.assign(K, {"gap": 34.7404, "dash": 6, "jDetach": 7.1074, "spurtSd": 0.8848, "topFade": 0.0804, "fadeE": 0.2415, "eb": 3.764, "swingSlow": 0.0049, "swingCost": 0, "spurtAdd": -1.1918, "paceAdd": -0.1146, "gapGain": 0.1483, "accCost": 0.004, "ownW": 0.3946, "startHold": 0.0492, "gapPow": 0.1102, "draft": 0.8523, "wind": 1.1519, "swingGap": 3.0752, "paceT": 1.0159, "drainT": 0.9998, "paceSd": 0.5608, "contest": 0.2, "swingMin": 0});
+// v0.13：前の遅い馬（ばてた馬・その後ろで詰まった馬）に早めに気づき、抜けられる側へ避ける。内へは、前が十分空いている時だけ（係数は仮）
+Object.assign(K, { avLook:20, avDv:0.5, avGain:0.4, avIn:20, avBack:2.2, avFrom:0, avSafe:0.7, tuckFrom:900 });
 // v0.11：前も外もふさがれた馬が、一度下げて外へ回り直す（下げる間は体力の減りを抑え、ためた分を外からの加速に使う・係数は仮）
 Object.assign(K, { boxWait:3, boxMax:1, boxEnd:600, boxDrop:3, boxSlow:0.8, boxRest:0.85, boxTime:6, driveTime:20, drivePow:20, driveUp:0.8, boxMin:0.7, boxSide:2.6, boxLook:3, boxPath:12, boxTail:4 });
 
@@ -360,7 +363,7 @@ class Race{
       a.keenRoll = rj();                                                   // 掛かりやすさ（控える量が大きいほど掛かる・Muse reply18）
       if (K.spurtSd) a.spurtAt = COURSE.total*Math.max(55, Math.min(82, a.h.spurt + K.spurtAdd + gauss(rk)*K.spurtSd))/100;
       a.keen = false; a.restrainT = 0; a.pushT = 0; a.keenT = 0; a.jk = 0; a.jLv = 0;
-      a.box = 0; a.boxT = 0; a.boxN = 0; a.boxOut = 0; a.boxLeft = 0; a.boxB = null; a.boxD = 0; a.res = 0; a.boxSaved = 0; a.boxUsed = 0;   // 下げて外へ回り直す（v0.11）
+      a.av = null; a.avN = 0; a.avInN = 0; a.box = 0; a.boxT = 0; a.boxN = 0; a.boxOut = 0; a.boxLeft = 0; a.boxB = null; a.boxD = 0; a.res = 0; a.boxSaved = 0; a.boxUsed = 0;   // 下げて外へ回り直す（v0.11）
     }
     [...this.H].sort((p,q)=>p.aim-q.aim).forEach((a,k)=>{ a.tRank = k; });  // 作戦の順位（全頭で重ならない並び）
     this.nextLap = COURSE.lapStart; this.lapT = 0; this.lead = this.H[0]; this.overlaps = 0;
@@ -420,6 +423,23 @@ class Race{
           if (a.d < outer - 0.3 && outer < C.width-1){ const nd=a.d+0.5;
             if (!H.some(o=>o!==a && Math.abs(o.s-a.s)<K.swingGap && o.d>a.d && o.d<nd+LANE*0.8)){ lat=+0.8; swing=true; } } }
       }
+      // 早めに避ける（v0.13）：同じ筋の前に、自分よりはっきり遅い馬がいたら、より速く走れる隣の筋へ移る
+      if (swing || a.box || a.s < Math.max(C.firstCorner + 60, K.avFrom)) a.av = null;
+      else {
+        const inLane = (o,d)=>Math.abs(o.d-d) < LANE*0.85;
+        const laneV = (d,look)=>{ let v=wantFree; for (const o of H) if (o!==a && o.s>a.s && o.s-a.s<look && inLane(o,d)) v=Math.min(v,o.v); return v; };   // その筋で出せる速さ（前の馬の速さまで）
+        const clear = d=>!H.some(o=>o!==a && o.s-a.s<2.6 && a.s-o.s<K.avBack+Math.max(0,o.v-a.v)*K.avSafe && inLane(o,d));          // 横と、すぐ後ろから来る馬がいない
+        if (a.av!==null && (Math.abs(a.d-a.av)<0.1 || !clear(a.av))) a.av = null;    // 移り終えた・ふさがった
+        if (a.av===null && a.jk >= 0){
+          const own = laneV(a.d, K.avLook);
+          if (wantFree - own > K.avDv){
+            const out = a.d+LANE, inn = a.d-LANE; let best=own+K.avGain;
+            if (out < C.width-1 && clear(out)){ const v=laneV(out,K.avLook); if (v>best){ best=v; a.av=out; } }
+            if (inn >= 0.5 && clear(inn) && laneV(inn,K.avIn) >= wantFree-0.1 && wantFree>best){ a.av=inn; }   // 内は、前が十分空いている時だけ（狭い所へ突っ込まない）
+            if (a.av!==null){ a.avN++; if (a.av<a.d) a.avInN++; }
+          }
+        }
+      }
       // 下げて外へ回り直す（v0.11）：box 1＝下げて外の列の後ろへ／2＝外へ出て、ためた分で押し上げる
       if (a.box===0){
         const boxed = b && !swing && a.jk >= 0 && a.s > C.firstCorner + 60 && wantFree > b.v + K.boxMin;   // 前の馬よりはっきり速く走れる時だけ
@@ -450,6 +470,7 @@ class Race{
           const nd=a.d+LANE; if (nd < C.width-1 && !H.some(o=>o!==a && Math.abs(o.s-a.s)<K.boxSide && Math.abs(o.d-nd)<LANE*0.85)) lat=+0.9; }
       }
       else if (swing){ want *= 1 - K.swingSlow; a.E -= K.swingCost*DT; if (b && bd<K.swingBd) want=Math.min(want, b.v + Math.max(0,(bd-2.3))*0.5); }
+      else if (a.av!==null){ lat = a.av>a.d ? +0.9 : -0.9; if (b) want = Math.min(want, b.v + Math.max(0,(bd-2.3))*0.5); }
       else if (b && want > b.v + 0.05){
         want = Math.min(want, b.v + Math.max(0,(bd-2.3))*0.5);
         const nd = a.d + LANE;
@@ -460,7 +481,7 @@ class Race{
         const near = H.filter(o=>o!==a && Math.abs(o.s-a.s)<(early?2.7:3.2) && o.d < a.d-0.05);   // 内側の横〜斜め前後にいる馬（序盤は少し積極的に寄る）
         const room = Math.min(a.d - 0.5, ...near.map(o=>a.d - o.d - 1.0));      // 横の余裕（1.0m＝馬どうしの横の間）
         // 仕掛けた後は、内の前（12m以内）に自分より遅い馬がいれば内へ寄らない＝詰まると分かっている所へ入らない（v0.8）
-        const inBlocked = a.s >= a.spurtAt && H.some(o=>o!==a && o.s>a.s && o.s-a.s<K.clearAhead && o.d < a.d-0.05 && a.d-o.d < LANE*1.2 && o.v < want - 0.3);
+        const inBlocked = a.s >= Math.min(a.spurtAt, K.tuckFrom) && H.some(o=>o!==a && o.s>a.s && o.s-a.s<K.clearAhead && o.d < a.d-0.05 && a.d-o.d < LANE*1.2 && o.v < want - 0.3);
         if (room > 0.02 && !inBlocked) lat = -Math.min(early || a.jk < -0.2 ? K.tuckLat : 0.35, room*2);   // 控えている馬は内へ寄って外の道を空ける（v0.6・Muse reply19）  // 余裕の分だけ斜めに内へ（v0.4）
       }
       if (a.s >= a.spurtAt && b && bd < 3 && wantFree > b.v + 0.3) a.stuck += DT;   // 記録：仕掛けた後、前の馬に詰まって速さを出せなかった時間（ふつうの追走は数えない・Muse reply17）
