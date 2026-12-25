@@ -90,6 +90,7 @@
   #imp .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
   #imp select{background:var(--bg);color:inherit;border:1px solid var(--line);min-height:44px;max-width:100%}
   .how{border-left:3px solid var(--hi);padding:6px 10px;background:#20272b;margin:8px 0}
+  .jk{display:block;font-size:11px;line-height:1.3;color:var(--sub);font-weight:400}
   .hn{cursor:pointer;text-decoration:underline dotted #6d7c75;text-underline-offset:3px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left}
   #hsheet{position:fixed;inset:0;background:rgba(5,8,6,.55);display:none;z-index:50}
   #hsheet .box{position:absolute;right:0;top:0;bottom:0;width:min(600px,100%);background:var(--panel);border-left:1px solid var(--line);overflow:auto;-webkit-overflow-scrolling:touch;
@@ -135,7 +136,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.13（試作）</span></h1>
+    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.13.1（試作）</span></h1>
     <span class="meta"><span id="raceLabel"></span><span id="courseName">東京・芝1600m</span><span class="kari" title="コースの形は公表値からの近似です">仮</span> <span id="fakeNote">出走馬はすべて架空<span class="kari" title="データを使っていない架空の馬です">仮</span></span></span>
   </header>
   <div id="stagecol">
@@ -571,12 +572,13 @@ function showTab(p){ document.querySelectorAll("#tabs button").forEach(x=>x.clas
   document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("on", x.id==="p-"+p)); }
 
 // 出走馬のカード
+const jkOf = h => h.src && h.src.jockey ? `<span class=jk>${esc(h.src.jockey)}</span>` : "";   // 馬名の下に騎手（架空の馬・未定は出さない・v0.13.1）
 function buildCards(){
   const box = $("cards");
   const sl=(h,k,label,min,max,adv)=>`<label class="sl"><span>${label}</span><input type=range min=${min} max=${max} value=${h[k]} data-no=${h.no} data-k=${k}><output id=o${h.no}${k}>${h[k]}</output></label>`;
   box.innerHTML = horses.map(h=>{ const [bg,fg]=WAKU[h.waku];
     return `<div class="card" id="c${h.no}" style="border-left-color:${bg==="#f4f4f0"?"#bbb":bg}">
-      <div class="top"><span class=waku style="background:${bg};color:${fg}">${h.no}</span><span class=name><button class=hn data-hno=${h.no}>${h.name}</button></span>${h.unsure?'<span class=tag title="仮置きの疑い・能力は50" style="color:var(--warn)">?</span>':''}
+      <div class="top"><span class=waku style="background:${bg};color:${fg}">${h.no}</span><span class=name><button class=hn data-hno=${h.no}>${h.name}</button>${jkOf(h)}</span>${h.unsure?'<span class=tag title="仮置きの疑い・能力は50" style="color:var(--warn)">?</span>':''}
         <select data-no=${h.no} data-k=sex><option${h.sex==="牡"?" selected":""}>牡</option><option${h.sex==="牝"?" selected":""}>牝</option></select>
         <span class=tag id=kin${h.no}>${h.kin}kg</span><span class=tag id=sty${h.no}>${styleOf(h.pref)}</span></div>
       ${sl(h,"spd","スピード",0,100)}${sl(h,"pow","パワー",0,100)}${sl(h,"sta","スタミナ",0,100)}${sl(h,"pref","位置取り",0,100)}
@@ -739,11 +741,11 @@ function showLaps(race){
 function resultRows(race, top){
   const fin=race.finished, w=fin[0].fin;
   return fin.slice(0, top||fin.length).map((a,i)=>{ const [bg,fg]=WAKU[a.h.waku];
-    return {i, a, html:`<td class=pos>${i+1}</td><td><span class=waku style="background:${bg};color:${fg}">${a.h.no}</span></td><td><button class=hn data-hno=${a.h.no}>${a.h.name}</button>${a.late?' <span style="color:var(--warn)">出遅れ</span>':''}</td><td>${fmt(a.fin)}</td><td>${i?marginT(a.fin-fin[i-1].fin):""}</td>`}; });
+    return {i, a, html:`<td class=pos>${i+1}</td><td><span class=waku style="background:${bg};color:${fg}">${a.h.no}</span></td><td><button class=hn data-hno=${a.h.no}>${a.h.name}</button>${a.late?' <span style="color:var(--warn)">出遅れ</span>':''}${jkOf(a.h)}</td><td>${fmt(a.fin)}</td><td>${i?marginT(a.fin-fin[i-1].fin):""}</td>`}; });
 }
 function showResult(race){
   const fin=race.finished;
-  $("res").innerHTML = `<tr><th>着</th><th>番</th><th>馬名</th><th>タイム</th><th>着差</th><th>通過</th><th>上り3F</th></tr>` +
+  $("res").innerHTML = `<tr><th>着</th><th>番</th><th>馬名・騎手</th><th>タイム</th><th>着差</th><th>通過</th><th>上り3F</th></tr>` +
     resultRows(race).map(r=>`<tr>${r.html.replace("class=pos","")}<td>${r.a.c3}-${r.a.c4}</td><td>${(r.a.fin-r.a.t3).toFixed(1)}</td></tr>`).join("");
   $("finishCard").innerHTML = `<h3>確定　${fmt(fin[0].fin)}　${st.going}・${st.weather}</h3><table>${resultRows(race,5).map(r=>`<tr>${r.html}</tr>`).join("")}</table>
     <div class=acts><button class="btn" id="again">もう一度走らせる</button><button class="btn sub" id="toRes">全着順</button><button class="btn sub" id="closeCard">閉じる</button></div>`;
@@ -798,8 +800,8 @@ $("many").onclick=()=>{
     const ms=performance.now()-t0;
     st.many = { N, recs, going:st.going, weather:st.weather, sig:horsesSig() };
     const rows=horses.map((h,i)=>({h, w:win[i]/N, p:top3[i]/N, m:sumPos[i]/N})).sort((a,b)=>b.w-a.w||b.p-a.p);
-    $("prob").innerHTML=`<tr><th>番</th><th>馬名</th><th>勝つ割合</th><th>3着以内</th><th>平均</th></tr>`+
-      rows.map(r=>{ const [bg,fg]=WAKU[r.h.waku]; return `<tr><td><span class=waku style="background:${bg};color:${fg}">${r.h.no}</span></td><td><button class=hn data-hno=${r.h.no}>${r.h.name}</button></td><td><span class=bar style="width:${Math.round(r.w*70)}px"></span> ${(r.w*100).toFixed(0)}%</td><td><span class="bar p" style="width:${Math.round(r.p*35)}px"></span> ${(r.p*100).toFixed(0)}%</td><td>${r.m.toFixed(1)}</td></tr>`; }).join("");
+    $("prob").innerHTML=`<tr><th>番</th><th>馬名・騎手</th><th>勝つ割合</th><th>3着以内</th><th>平均</th></tr>`+
+      rows.map(r=>{ const [bg,fg]=WAKU[r.h.waku]; return `<tr><td><span class=waku style="background:${bg};color:${fg}">${r.h.no}</span></td><td><button class=hn data-hno=${r.h.no}>${r.h.name}</button>${jkOf(r.h)}</td><td><span class=bar style="width:${Math.round(r.w*70)}px"></span> ${(r.w*100).toFixed(0)}%</td><td><span class="bar p" style="width:${Math.round(r.p*35)}px"></span> ${(r.p*100).toFixed(0)}%</td><td>${r.m.toFixed(1)}</td></tr>`; }).join("");
     $("manynote").textContent=`${st.going}・${st.weather}で${N}回（${(ms/1000).toFixed(1)}秒）。${st.gateUnknown?"枠順が未定なので、1回ごとにゲートの並びを入れ替えています。":""}馬名を押すと、その馬が勝った回と負けた回の記録の違いが見られます`; $("many").disabled=false;
   };
   chunk();
