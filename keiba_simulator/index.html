@@ -135,7 +135,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.10.1（試作）</span></h1>
+    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.11（試作）</span></h1>
     <span class="meta"><span id="raceLabel"></span><span id="courseName">東京・芝1600m</span><span class="kari" title="コースの形は公表値からの近似です">仮</span> <span id="fakeNote">出走馬はすべて架空<span class="kari" title="データを使っていない架空の馬です">仮</span></span></span>
   </header>
   <div id="stagecol">
@@ -210,6 +210,7 @@
         <p class="note">
           ・1頭ずつ0.1秒ごとに、速さ・内外の位置・残りの体力を計算します。<br>
           ・コーナーは外を回るほど走る距離が伸び、前が詰まると外へ持ち出します。<br>
+          ・前も外もふさがれた馬は、抜ける道が見込める時だけ、いったん下げて外へ回り直します。下げている間は体力の減りが小さくなり、ためた分を外からの加速に使います（加速の強さはパワーしだい・1レース2回まで・残り600mからは始めない）<span class="kari">仮</span>。<br>
           ・同じ条件でも毎回結果が変わります。何度も走らせた割合は「予測」タブで見られます。<br>
           ・読み込んだデータは、この端末の中だけで使います。どこにも送りません。</p>
       </div>
@@ -323,6 +324,8 @@ const K = { draft:0.8, wind:1.08, gap:30,   // gap＝2500mのとき、いちば�
 
 // v0.9：JRAの重賞 2016〜2023年の79レース（中山2500・東京1600）の流れ・位置・着差に合わせた係数
 Object.assign(K, {"gap": 34.7404, "dash": 6, "jDetach": 7.1074, "spurtSd": 0.8848, "topFade": 0.0804, "fadeE": 0.2415, "eb": 3.764, "swingSlow": 0.0049, "swingCost": 0, "spurtAdd": -1.1918, "paceAdd": -0.1146, "gapGain": 0.1483, "accCost": 0.004, "ownW": 0.3946, "startHold": 0.0492, "gapPow": 0.1102, "draft": 0.8523, "wind": 1.1519, "swingGap": 3.0752, "paceT": 1.0159, "drainT": 0.9998, "paceSd": 0.5608, "contest": 0.2, "swingMin": 0});
+// v0.11：前も外もふさがれた馬が、一度下げて外へ回り直す（下げる間は体力の減りを抑え、ためた分を外からの加速に使う・係数は仮）
+Object.assign(K, { boxWait:3, boxMax:2, boxEnd:600, boxDrop:5, boxSlow:0.5, boxRest:0.85, boxTime:6, driveTime:12, drivePow:20, driveUp:0.8, boxMin:0.5, boxSide:2.6, boxLook:3 });
 
 class Race{
   constructor(horses, cond, seed){
@@ -357,6 +360,7 @@ class Race{
       a.keenRoll = rj();                                                   // 掛かりやすさ（控える量が大きいほど掛かる・Muse reply18）
       if (K.spurtSd) a.spurtAt = COURSE.total*Math.max(55, Math.min(82, a.h.spurt + K.spurtAdd + gauss(rk)*K.spurtSd))/100;
       a.keen = false; a.restrainT = 0; a.pushT = 0; a.keenT = 0; a.jk = 0; a.jLv = 0;
+      a.box = 0; a.boxT = 0; a.boxN = 0; a.boxOut = 0; a.boxLeft = 0; a.boxB = null; a.boxD = 0; a.res = 0; a.boxSaved = 0; a.boxUsed = 0;   // 下げて外へ回り直す（v0.11）
     }
     [...this.H].sort((p,q)=>p.aim-q.aim).forEach((a,k)=>{ a.tRank = k; });  // 作戦の順位（全頭で重ならない並び）
     this.nextLap = COURSE.lapStart; this.lapT = 0; this.lead = this.H[0]; this.overlaps = 0;
@@ -416,7 +420,35 @@ class Race{
           if (a.d < outer - 0.3 && outer < C.width-1){ const nd=a.d+0.5;
             if (!H.some(o=>o!==a && Math.abs(o.s-a.s)<K.swingGap && o.d>a.d && o.d<nd+LANE*0.8)){ lat=+0.8; swing=true; } } }
       }
-      if (swing){ want *= 1 - K.swingSlow; a.E -= K.swingCost*DT; if (b && bd<K.swingBd) want=Math.min(want, b.v + Math.max(0,(bd-2.3))*0.5); }
+      // 下げて外へ回り直す（v0.11）：box 1＝下げて外の列の後ろへ／2＝外へ出て、ためた分で押し上げる
+      if (a.box===0){
+        const boxed = b && !swing && a.jk >= 0 && a.s > C.firstCorner + 60 && wantFree > b.v + K.boxMin;   // 前の馬よりはっきり速く走れる時だけ
+        const nd = a.d + LANE, side = boxed && nd < C.width-1 ? H.filter(o=>o!==a && Math.abs(o.d-nd)<LANE*0.85 && o.s>a.s-9 && o.s-a.s<2.4) : [];
+        a.boxT = boxed && side.some(o=>Math.abs(o.s-a.s)<2.4) ? a.boxT + DT : Math.max(0, a.boxT - 2*DT);
+        if (boxed && a.boxT > K.boxWait*(1.5 - 0.6*a.hold) && a.boxN < K.boxMax && a.s < C.total - K.boxEnd){
+          let slot = a.s;                                                           // 外の列で、入れる隙間の位置（後ろへ探す）
+          for (const o of side.sort((p,q)=>q.s-p.s)) if (Math.abs(o.s-slot) < 2.5) slot = o.s - 2.5;
+          const back = H.some(o=>o!==a && o.s<a.s && a.s-o.s<3 && Math.abs(o.d-a.d)<LANE*0.85);   // 真後ろに馬がいれば下げない
+          const path = nd+LANE < C.width-1 && !H.some(o=>o!==a && Math.abs(o.d-nd-LANE)<LANE*0.85 && o.s>slot-2.5 && o.s<a.s+6);   // さらに外の筋が空いている＝抜ける道がある時だけ
+          if (a.s-slot <= K.boxDrop && !back && path){ a.box=1; a.boxN++; a.boxT=0; a.boxLeft=K.boxTime; a.boxB=b; a.boxD=nd; }
+        }
+      }
+      if (a.box===1 && ((a.boxLeft -= DT) <= 0 || a.boxB.fin!==null)) a.box = 0;   // 入れなければあきらめて元の走りへ
+      if (a.box===2 && ((a.boxLeft -= DT) <= 0 || a.s > a.boxB.s + 2.6)) a.box = 0;   // 抜き切ったか、時間切れで終わり
+      if (a.box===1){
+        const tail = H.some(o=>o!==a && o.s<a.s && a.s-o.s<2.8 && Math.abs(o.d-a.d)<LANE*0.85);   // 真後ろに来られたら、それ以上は下げない
+        want = Math.min(want, a.boxB.v - (tail ? 0 : K.boxSlow));
+        if (b && bd<3) want = Math.min(want, b.v + Math.max(0,(bd-2.3))*0.5);
+        const nd = Math.min(a.boxD, a.d + 0.5);
+        if (!H.some(o=>o!==a && o.s-a.s<K.boxSide && a.s-o.s<K.boxSide+Math.max(0,o.v-a.v)*K.boxLook && o.d>a.d+0.05 && o.d<nd+LANE*0.85)) lat = +0.9;   // 後ろから速い馬が来ていれば出ない
+        if (a.d >= a.boxD - 0.15){ a.box=2; a.boxOut++; a.boxLeft=K.driveTime; lat=0; }
+      }
+      else if (a.box===2){
+        if (a.E > 0) want = Math.max(want, Math.min(want + K.driveUp, a.s < a.spurtAt ? a.base*1.05 : 99, arc ? 16.2 + 0.008*(arc.R + a.d) : 99));   // コーナーの速さの上限と体力切れは、押し上げる時も同じ
+        if (b){ want = Math.min(want, b.v + Math.max(0,(bd-2.3))*0.5);
+          const nd=a.d+LANE; if (nd < C.width-1 && !H.some(o=>o!==a && Math.abs(o.s-a.s)<K.boxSide && Math.abs(o.d-nd)<LANE*0.85)) lat=+0.9; }
+      }
+      else if (swing){ want *= 1 - K.swingSlow; a.E -= K.swingCost*DT; if (b && bd<K.swingBd) want=Math.min(want, b.v + Math.max(0,(bd-2.3))*0.5); }
       else if (b && want > b.v + 0.05){
         want = Math.min(want, b.v + Math.max(0,(bd-2.3))*0.5);
         const nd = a.d + LANE;
@@ -432,17 +464,20 @@ class Race{
       }
       if (a.s >= a.spurtAt && b && bd < 3 && wantFree > b.v + 0.3) a.stuck += DT;   // 記録：仕掛けた後、前の馬に詰まって速さを出せなかった時間（ふつうの追走は数えない・Muse reply17）
       // 速さの更新
-      const accNow = a.s < 150 ? a.startAcc : (a.s>=a.spurtAt ? a.acc : 0.35);
+      const push = a.box===2 && a.res > 0;                                      // ためた分が残る間だけ、パワーに応じて強く加速できる
+      const accNow = a.s < 150 ? a.startAcc : (a.s>=a.spurtAt || push ? a.acc : 0.35)*(push ? 1 + Math.min(0.5, a.res*K.drivePow) : 1);
       const brake = (b && bd<3) ? 3.0 : 0.9;                                  // 前が詰まった時は強く手綱を引く
       const v0 = a.v;
       a.v += Math.max(-brake*DT, Math.min(accNow*DT, want - a.v));
-      if (a.v > v0) a.E -= K.accCost*(a.v - v0)*a.v/17.2;                    // 加速に体力を使う（速い所での加速ほど重い）
+      if (a.v > v0){ const c=K.accCost*(a.v - v0)*a.v/17.2; a.E -= c; if (push){ const u=Math.min(a.res,c); a.res -= u; a.boxUsed += u; } }                    // 加速に体力を使う（速い所での加速ほど重い）
       a.d = Math.max(0.5, Math.min(C.width-1, a.d + lat*DT));
       // 体力
       const drain = 0.0118*Math.pow(a.v/17.2,4)*a.drainMul*(gr>0?1+0.24*gr:gr<0?1-0.04*Math.min(3,-gr):1)*(draft?K.draft:1)*(wind?K.wind:1)*(a.jk<0 ? (a.keen ? K.keenDrain : 1 + K.holdCost*a.jLv) : 1)*C.drainScale*(C.key==="tokyo1600"?K.drainT:1);   // 掛かった馬は控えている間に体力を多く使う
-      a.E -= drain*DT;
-      if (draft){ a.saved += drain*(1/K.draft - 1)*DT; a.draftT += DT; }        // 記録：風よけで減らずに済んだ体力
-      if (wind) a.windCost += drain*(1 - 1/K.wind)*DT;                           // 記録：風を受けて余計に使った体力
+      const rest = a.box===1 ? K.boxRest : 1;                                    // 下げている間は息が入り、減りが小さい
+      if (a.box===1){ const sv = drain*DT*Math.max(0, Math.pow(Math.min(1.1, Math.max(a.boxB.v, a.v)/a.v),4) - rest); a.res += sv; a.boxSaved += sv; }   // 前の馬に付いたままと比べて減らずに済んだ体力
+      a.E -= drain*rest*DT;
+      if (draft){ a.saved += drain*rest*(1/K.draft - 1)*DT; a.draftT += DT; }        // 記録：風よけで減らずに済んだ体力
+      if (wind) a.windCost += drain*rest*(1 - 1/K.wind)*DT;                           // 記録：風を受けて余計に使った体力
       if (arc && a.d > 0.6) a.extra += a.v*DT*(a.d-0.6)/(arc.R+a.d);           // 記録：内ラチ沿いより外を回って余計に走った距離
       if (a.v > a.vmax) a.vmax = a.v;
       // 進む（コーナーでは外ほど内ラチ換算で進みが減る）
@@ -760,6 +795,8 @@ const FEAT = [
   { k:"c1",      label:"最初のコーナーの順位",          unit:"番手", better:0,  f:x=>x.toFixed(1) },
   { k:"c4",      label:"4コーナーを出た時の順位",        unit:"番手", better:-1, f:x=>x.toFixed(1) },
   { k:"stuck",   label:"仕掛けた後、前の馬に詰まった時間", unit:"秒", better:-1, f:x=>x.toFixed(1) },
+  { k:"boxN",    label:"前をふさがれ、下げて外へ回り直した回数", unit:"回", better:0, f:x=>x.toFixed(1) },
+  { k:"boxSaved",label:"下げている間に、ためた体力",     unit:"%",    better:0,  f:x=>x.toFixed(2) },
   { k:"extra",   label:"外を回って余計に走った距離",      unit:"m",    better:-1, f:x=>x.toFixed(1) },
   { k:"saved",   label:"風よけで減らずに済んだ体力",      unit:"%",    better:+1, f:x=>x.toFixed(1) },
   { k:"wind",    label:"先頭集団で風を受けて使った体力",  unit:"%",    better:-1, f:x=>x.toFixed(1) },
@@ -768,7 +805,7 @@ const FEAT = [
   { k:"vmax",    label:"最高速",                        unit:"km/h", better:+1, f:x=>x.toFixed(1) },
 ];
 function recOf(a, race){
-  return { late:a.late?1:0, gate:a.i+1, aim:(a.tRank??0)+1, restrain:a.restrainT||0, push:a.pushT||0, keen:a.keen?1:0, c1:typeof a.c1==="number"?a.c1:race.H.length, c4:typeof a.c4==="number"?a.c4:race.H.length, stuck:a.stuck, extra:a.extra,
+  return { late:a.late?1:0, gate:a.i+1, aim:(a.tRank??0)+1, restrain:a.restrainT||0, push:a.pushT||0, keen:a.keen?1:0, c1:typeof a.c1==="number"?a.c1:race.H.length, c4:typeof a.c4==="number"?a.c4:race.H.length, stuck:a.stuck, boxN:a.boxOut||0, boxSaved:100*(a.boxSaved||0)/a.E0, extra:a.extra,
     saved:100*a.saved/a.E0, wind:100*a.windCost/a.E0, Espurt:100*(a.Espurt ?? Math.max(0,a.E)/a.E0), last3f:a.fin-a.t3, vmax:a.vmax*3.6, paceZ:race.paceZ };
 }
 const horsesSig = ()=> st.course + JSON.stringify(horses.map(h=>[h.name,h.spd,h.pow,h.sta,h.pref,h.spurt,h.kin,h.yaruki,h.kenami]));
@@ -847,6 +884,7 @@ function secRace(h){
     ${me.late?`<li class=bad>出遅れました</li>`:""}
     ${me.keen?`<li class=bad>掛かりました（控えようとした時に馬が嫌がり、控えが効きにくく、体力を多く使いました）</li>`:""}
     <li>騎手の作戦：この回の目安は ${me.aim}番手（位置取りの好みに、その日のぶれを足した並び）。控えた ${me.restrain.toFixed(1)}秒・押した ${me.push.toFixed(1)}秒</li>
+    ${me.boxN?`<li>前をふさがれたため、いったん下げて外へ回り直しました（${me.boxN}回・その間にためた体力 ${me.boxSaved.toFixed(2)}%）</li>`:""}
     <li>展開の条件：この回の流れは「${paceWord(race.paceZ)}」でした（全馬に共通の条件で、この馬の強さとは別です）</li></ul>
     <div class=scroll><table class=list><tr><th>記録</th><th>この馬</th><th>${pos===1?"2着の馬":"1着の馬"}（参考）</th><th>全頭の中央</th></tr>${FEAT.map(f=>{ const vs=R.map(o=>o[f.k]).sort((p,q)=>p-q), med=vs[Math.floor(vs.length/2)];
       return `<tr><td>${f.label}</td><td>${f.f(me[f.k])}${f.unit}</td><td>${cr?f.f(cr[f.k])+f.unit:"—"}</td><td>${f.k==="late"?`${R.filter(o=>o.late).length}頭`:f.f(med)+f.unit}</td></tr>`; }).join("")}</table></div>
