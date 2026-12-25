@@ -135,7 +135,7 @@
 <body>
 <div id="app">
   <header>
-    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.11（試作）</span></h1>
+    <h1>競馬シミュレーター <span class="note" style="font-size:11px;font-weight:400">v0.12（試作）</span></h1>
     <span class="meta"><span id="raceLabel"></span><span id="courseName">東京・芝1600m</span><span class="kari" title="コースの形は公表値からの近似です">仮</span> <span id="fakeNote">出走馬はすべて架空<span class="kari" title="データを使っていない架空の馬です">仮</span></span></span>
   </header>
   <div id="stagecol">
@@ -210,7 +210,7 @@
         <p class="note">
           ・1頭ずつ0.1秒ごとに、速さ・内外の位置・残りの体力を計算します。<br>
           ・コーナーは外を回るほど走る距離が伸び、前が詰まると外へ持ち出します。<br>
-          ・前も外もふさがれた馬は、抜ける道が見込める時だけ、いったん下げて外へ回り直します。下げている間は体力の減りが小さくなり、ためた分を外からの加速に使います（加速の強さはパワーしだい・1レース2回まで・残り600mからは始めない）<span class="kari">仮</span>。<br>
+          ・前も外もふさがれた馬は、抜ける道が見込める時だけ、いったん下げて外へ回り直します。下げている間は体力の減りが小さくなり、ためた分を外からの加速に使います（加速の強さはパワーしだい・1レース1回まで・残り600mからは始めない）<span class="kari">仮</span>。<br>
           ・同じ条件でも毎回結果が変わります。何度も走らせた割合は「予測」タブで見られます。<br>
           ・読み込んだデータは、この端末の中だけで使います。どこにも送りません。</p>
       </div>
@@ -325,7 +325,7 @@ const K = { draft:0.8, wind:1.08, gap:30,   // gap＝2500mのとき、いちば�
 // v0.9：JRAの重賞 2016〜2023年の79レース（中山2500・東京1600）の流れ・位置・着差に合わせた係数
 Object.assign(K, {"gap": 34.7404, "dash": 6, "jDetach": 7.1074, "spurtSd": 0.8848, "topFade": 0.0804, "fadeE": 0.2415, "eb": 3.764, "swingSlow": 0.0049, "swingCost": 0, "spurtAdd": -1.1918, "paceAdd": -0.1146, "gapGain": 0.1483, "accCost": 0.004, "ownW": 0.3946, "startHold": 0.0492, "gapPow": 0.1102, "draft": 0.8523, "wind": 1.1519, "swingGap": 3.0752, "paceT": 1.0159, "drainT": 0.9998, "paceSd": 0.5608, "contest": 0.2, "swingMin": 0});
 // v0.11：前も外もふさがれた馬が、一度下げて外へ回り直す（下げる間は体力の減りを抑え、ためた分を外からの加速に使う・係数は仮）
-Object.assign(K, { boxWait:3, boxMax:2, boxEnd:600, boxDrop:5, boxSlow:0.5, boxRest:0.85, boxTime:6, driveTime:12, drivePow:20, driveUp:0.8, boxMin:0.5, boxSide:2.6, boxLook:3 });
+Object.assign(K, { boxWait:3, boxMax:1, boxEnd:600, boxDrop:3, boxSlow:0.8, boxRest:0.85, boxTime:6, driveTime:20, drivePow:20, driveUp:0.8, boxMin:0.7, boxSide:2.6, boxLook:3, boxPath:12, boxTail:4 });
 
 class Race{
   constructor(horses, cond, seed){
@@ -429,7 +429,8 @@ class Race{
           let slot = a.s;                                                           // 外の列で、入れる隙間の位置（後ろへ探す）
           for (const o of side.sort((p,q)=>q.s-p.s)) if (Math.abs(o.s-slot) < 2.5) slot = o.s - 2.5;
           const back = H.some(o=>o!==a && o.s<a.s && a.s-o.s<3 && Math.abs(o.d-a.d)<LANE*0.85);   // 真後ろに馬がいれば下げない
-          const path = nd+LANE < C.width-1 && !H.some(o=>o!==a && Math.abs(o.d-nd-LANE)<LANE*0.85 && o.s>slot-2.5 && o.s<a.s+6);   // さらに外の筋が空いている＝抜ける道がある時だけ
+          const path = nd+LANE < C.width-1 && !H.some(o=>o!==a && Math.abs(o.d-nd-LANE)<LANE*0.85 && o.s>slot-K.boxTail && o.s<a.s+K.boxPath)
+            && !H.some(o=>o!==a && Math.abs(o.d-nd)<LANE*0.85 && o.s<slot+0.1 && slot-o.s<K.boxTail);   // 入る場所のすぐ後ろも空いている   // さらに外の筋が空いている＝抜ける道がある時だけ
           if (a.s-slot <= K.boxDrop && !back && path){ a.box=1; a.boxN++; a.boxT=0; a.boxLeft=K.boxTime; a.boxB=b; a.boxD=nd; }
         }
       }
